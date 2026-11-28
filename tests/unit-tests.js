@@ -1677,6 +1677,70 @@
   });
 
   // ===========================================================================
+  // 24. PACK NEXT-GEN LIVE — AMBIANCE, CARTE VIVANTE & BESTIAIRE MJ CLOUD
+  // ===========================================================================
+  describe("24. Pack Next-Gen Live — Ambiance, Carte Vivante & Bestiaire MJ Cloud", function () {
+    it("normalizeAmbienceState valide les pistes, bornes de volume et bruitages SFX", function () {
+      assertTrue(typeof firebaseSvc.normalizeAmbienceState === "function", "normalizeAmbienceState existe");
+      const valid = firebaseSvc.normalizeAmbienceState({
+        track: "rain",
+        volume: 140,
+        sfx: { type: "gong", id: "sfx_1", triggeredAt: "2026-11-28T22:00:00.000Z" }
+      });
+      assertEqual(valid.track, "rain");
+      assertEqual(valid.volume, 100, "Volume borné à 100");
+      assertEqual(valid.sfx.type, "gong");
+      assertEqual(valid.sfx.id, "sfx_1");
+
+      const fallback = firebaseSvc.normalizeAmbienceState({
+        track: "invalid_track",
+        volume: -10,
+        sfx: { type: "unknown_sfx", id: "sfx_2" }
+      });
+      assertEqual(fallback.track, "none", "Piste inconnue -> none");
+      assertEqual(fallback.volume, 0, "Volume négatif -> 0");
+      assertEqual(fallback.sfx.type, "", "SFX inconnu ignoré");
+    });
+
+    it("normalizeLiveMapState masque les marqueurs non révélés aux PJs et les affiche au MJ", function () {
+      assertTrue(typeof firebaseSvc.normalizeLiveMapState === "function", "normalizeLiveMapState existe");
+      const rawMap = {
+        partyPos: { x: 48.25, y: 61.5, label: "Route de Ryoko Owari" },
+        markers: {
+          m_pub: { id: "m_pub", x: 30, y: 40, type: "camp", label: "Campement de l'Escouade", note: "Sûr", revealed: true, updatedAt: "2026-11-28T20:00:00.000Z" },
+          m_sec: { id: "m_sec", x: 70, y: 80, type: "danger", label: "Embuscade Maho", note: "Secret MJ", revealed: false, updatedAt: "2026-11-28T21:00:00.000Z" }
+        }
+      };
+
+      const playerView = firebaseSvc.normalizeLiveMapState(rawMap, false);
+      assertEqual(playerView.partyPos.x, 48.25);
+      assertEqual(playerView.partyPos.label, "Route de Ryoko Owari");
+      assertEqual(playerView.markers.length, 1, "Un PJ ne voit que les marqueurs révélés");
+      assertEqual(playerView.markers[0].id, "m_pub");
+
+      const gmView = firebaseSvc.normalizeLiveMapState(rawMap, true);
+      assertEqual(gmView.markers.length, 2, "Le MJ voit aussi ses marqueurs secrets non révélés");
+      assertEqual(gmView.markers[0].id, "m_sec", "Trié par date décroissante");
+
+      const npc = firebaseSvc.normalizeCustomNpcPreset({
+        name: "Bushi Corrompu de l'Araignée",
+        initFormula: "6g3",
+        armorTN: 25,
+        reduction: 4,
+        earth: 4,
+        attack: "7g4",
+        damage: "6g3",
+        notes: "Carapace de l'Outremonde"
+      });
+      assertTrue(Boolean(npc && npc.id), "normalizeCustomNpcPreset génère un id propre");
+      assertEqual(npc.name, "Bushi Corrompu de l'Araignée");
+      assertEqual(npc.armorTN, 25);
+      assertEqual(npc.reduction, 4);
+      assertEqual(firebaseSvc.normalizeCustomNpcPreset({ name: "   " }), null, "Nom vide rejeté");
+    });
+  });
+
+  // ===========================================================================
   // RAPPORT D'EXÉCUTION (NODE.JS & NAVIGATEUR)
   // ===========================================================================
   const totalPassed = suites.reduce((acc, s) => acc + s.passed, 0);

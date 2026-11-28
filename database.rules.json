@@ -124,6 +124,16 @@
       "partyChest": {
         ".read": "auth != null && (root.child('config/gmUid').val() === auth.uid || (auth.token.email === 'vincent.david.perso@gmail.com' && auth.token.email_verified === true) || root.child('campaign/members/' + auth.uid + '/status').val() === 'approved')",
         ".write": "auth != null && (root.child('config/gmUid').val() === auth.uid || (auth.token.email === 'vincent.david.perso@gmail.com' && auth.token.email_verified === true) || root.child('campaign/members/' + auth.uid + '/status').val() === 'approved')"
+      },
+
+      "ambience": {
+        ".read": "auth != null && (root.child('config/gmUid').val() === auth.uid || (auth.token.email === 'vincent.david.perso@gmail.com' && auth.token.email_verified === true) || root.child('campaign/members/' + auth.uid + '/status').val() === 'approved')",
+        ".write": "auth != null && (root.child('config/gmUid').val() === auth.uid || (auth.token.email === 'vincent.david.perso@gmail.com' && auth.token.email_verified === true))"
+      },
+
+      "liveMap": {
+        ".read": "auth != null && (root.child('config/gmUid').val() === auth.uid || (auth.token.email === 'vincent.david.perso@gmail.com' && auth.token.email_verified === true) || root.child('campaign/members/' + auth.uid + '/status').val() === 'approved')",
+        ".write": "auth != null && (root.child('config/gmUid').val() === auth.uid || (auth.token.email === 'vincent.david.perso@gmail.com' && auth.token.email_verified === true))"
       }
     },
 

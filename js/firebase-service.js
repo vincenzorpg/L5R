@@ -667,6 +667,90 @@
     });
   }
 
+  function normalizeAmbienceState(raw) {
+    const r = raw && typeof raw === 'object' ? raw : {};
+    const allowedTracks = ['none', 'rain', 'wind', 'fire', 'drum'];
+    const track = allowedTracks.includes(String(r.track)) ? String(r.track) : 'none';
+    const volNum = Number(r.volume);
+    const volume = Number.isFinite(volNum) ? Math.max(0, Math.min(100, Math.round(volNum))) : 35;
+    const rawSfx = r.sfx && typeof r.sfx === 'object' ? r.sfx : null;
+    const allowedSfx = ['gong', 'blade', 'thunder', 'bell'];
+    const sfx = rawSfx && allowedSfx.includes(String(rawSfx.type))
+      ? {
+          type: String(rawSfx.type),
+          id: String(rawSfx.id || ''),
+          triggeredAt: String(rawSfx.triggeredAt || '')
+        }
+      : { type: '', id: '', triggeredAt: '' };
+    return {
+      track,
+      volume,
+      sfx,
+      updatedAt: String(r.updatedAt || '')
+    };
+  }
+
+  function normalizeLiveMapState(raw, isGm = false) {
+    const r = raw && typeof raw === 'object' ? raw : {};
+    let partyPos = null;
+    if (r.partyPos && typeof r.partyPos === 'object') {
+      const x = Number(r.partyPos.x);
+      const y = Number(r.partyPos.y);
+      if (Number.isFinite(x) && Number.isFinite(y)) {
+        partyPos = {
+          x: Math.max(1, Math.min(99, Math.round(x * 100) / 100)),
+          y: Math.max(1, Math.min(99, Math.round(y * 100) / 100)),
+          label: String(r.partyPos.label || 'Escouade des PJs').trim().slice(0, 60),
+          updatedAt: String(r.partyPos.updatedAt || '')
+        };
+      }
+    }
+    const allowedTypes = ['lieu', 'rumeur', 'danger', 'camp'];
+    const markersRaw = r.markers && typeof r.markers === 'object' ? Object.entries(r.markers) : [];
+    const markers = markersRaw
+      .map(([key, val]) => {
+        if (!val || typeof val !== 'object') return null;
+        const x = Number(val.x);
+        const y = Number(val.y);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+        const revealed = Boolean(val.revealed);
+        if (!isGm && !revealed) return null;
+        return {
+          id: String(val.id || key),
+          x: Math.max(1, Math.min(99, Math.round(x * 100) / 100)),
+          y: Math.max(1, Math.min(99, Math.round(y * 100) / 100)),
+          type: allowedTypes.includes(String(val.type)) ? String(val.type) : 'lieu',
+          label: String(val.label || 'Marqueur').trim().slice(0, 80),
+          note: String(val.note || '').trim().slice(0, 300),
+          revealed,
+          updatedAt: String(val.updatedAt || '')
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => (Date.parse(b.updatedAt || '') || 0) - (Date.parse(a.updatedAt || '') || 0));
+
+    return { partyPos, markers };
+  }
+
+  function normalizeCustomNpcPreset(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const name = String(raw.name || '').trim();
+    if (!name) return null;
+    const id = sanitizeFirebaseKey(raw.id || `npc_${name}_${Date.now()}`);
+    return stripUndefinedDeep({
+      id,
+      name: name.slice(0, 70),
+      initFormula: String(raw.initFormula || '4g2').trim().slice(0, 20),
+      armorTN: Math.max(5, Math.min(60, parseInt(raw.armorTN, 10) || 15)),
+      reduction: Math.max(0, Math.min(20, parseInt(raw.reduction, 10) || 0)),
+      earth: Math.max(1, Math.min(10, parseInt(raw.earth, 10) || 2)),
+      attack: String(raw.attack || '4g2').trim().slice(0, 20),
+      damage: String(raw.damage || '4g2').trim().slice(0, 20),
+      notes: String(raw.notes || '').trim().slice(0, 240),
+      updatedAt: String(raw.updatedAt || new Date().toISOString())
+    });
+  }
+
   // ===========================================================================
   // 2. SERVICE CLIENT FIREBASE (NAVIGATEUR UNIQUEMENT)
   // ===========================================================================
@@ -1646,6 +1730,122 @@
   }
 
   // ===========================================================================
+  // 2D. AMBIANCE SONORE LIVE, CARTE VIVANTE & BESTIAIRE MJ CLOUD (v1.44.0)
+  // ===========================================================================
+  async function subscribeAmbience(callback) {
+    if (typeof callback !== 'function') return () => {};
+    const loaded = await loadFirebaseSdk();
+    if (!loaded || !runtimeState.user || (!runtimeState.isApproved && !runtimeState.isGm)) return () => {};
+    const { db, dbMod } = loaded;
+    return dbMod.onValue(dbMod.ref(db, 'campaign/ambience'), (snap) => {
+      callback(normalizeAmbienceState(snap.exists() ? snap.val() : null));
+    }, () => {});
+  }
+
+  async function publishAmbience(track = 'none', volume = 35) {
+    if (!runtimeState.user || !sdk || !runtimeState.isGm) return false;
+    const { db, dbMod } = sdk;
+    const allowedTracks = ['none', 'rain', 'wind', 'fire', 'drum'];
+    const safeTrack = allowedTracks.includes(String(track)) ? String(track) : 'none';
+    const safeVol = Math.max(0, Math.min(100, Number(volume) || 0));
+    await dbMod.update(dbMod.ref(db, 'campaign/ambience'), {
+      track: safeTrack,
+      volume: safeVol,
+      updatedAt: new Date().toISOString()
+    });
+    return true;
+  }
+
+  async function triggerLiveSfx(type) {
+    if (!runtimeState.user || !sdk || !runtimeState.isGm) return false;
+    const allowedSfx = ['gong', 'blade', 'thunder', 'bell'];
+    if (!allowedSfx.includes(String(type))) return false;
+    const { db, dbMod } = sdk;
+    const now = new Date().toISOString();
+    await dbMod.update(dbMod.ref(db, 'campaign/ambience'), {
+      sfx: {
+        type: String(type),
+        id: `sfx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        triggeredAt: now
+      },
+      updatedAt: now
+    });
+    return true;
+  }
+
+  async function subscribeLiveMap(callback) {
+    if (typeof callback !== 'function') return () => {};
+    const loaded = await loadFirebaseSdk();
+    if (!loaded || !runtimeState.user || (!runtimeState.isApproved && !runtimeState.isGm)) return () => {};
+    const { db, dbMod } = loaded;
+    return dbMod.onValue(dbMod.ref(db, 'campaign/liveMap'), (snap) => {
+      const raw = snap.exists() ? snap.val() : null;
+      callback(normalizeLiveMapState(raw, Boolean(runtimeState.isGm)), raw);
+    }, () => {});
+  }
+
+  async function updatePartyMapPosition(x, y, label = 'Escouade des PJs') {
+    if (!runtimeState.user || !sdk || !runtimeState.isGm) {
+      throw new Error('Action réservée au Maître du Jeu.');
+    }
+    const { db, dbMod } = sdk;
+    const nx = Math.max(1, Math.min(99, Number(x) || 50));
+    const ny = Math.max(1, Math.min(99, Number(y) || 50));
+    const payload = stripUndefinedDeep({
+      x: Math.round(nx * 100) / 100,
+      y: Math.round(ny * 100) / 100,
+      label: String(label || 'Escouade des PJs').trim().slice(0, 60),
+      updatedAt: new Date().toISOString()
+    });
+    await dbMod.set(dbMod.ref(db, 'campaign/liveMap/partyPos'), payload);
+    return payload;
+  }
+
+  async function saveLiveMapMarker(marker) {
+    if (!runtimeState.user || !sdk || !runtimeState.isGm) {
+      throw new Error('Action réservée au Maître du Jeu.');
+    }
+    const m = marker && typeof marker === 'object' ? marker : {};
+    const label = String(m.label || '').trim();
+    if (!label) throw new Error('Indiquez un nom pour le marqueur.');
+    const { db, dbMod } = sdk;
+    const id = m.id ? sanitizeFirebaseKey(m.id) : `mk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const allowedTypes = ['lieu', 'rumeur', 'danger', 'camp'];
+    const payload = stripUndefinedDeep({
+      id,
+      x: Math.round(Math.max(1, Math.min(99, Number(m.x) || 50)) * 100) / 100,
+      y: Math.round(Math.max(1, Math.min(99, Number(m.y) || 50)) * 100) / 100,
+      type: allowedTypes.includes(String(m.type)) ? String(m.type) : 'lieu',
+      label: label.slice(0, 80),
+      note: String(m.note || '').trim().slice(0, 300),
+      revealed: Boolean(m.revealed),
+      updatedAt: new Date().toISOString()
+    });
+    await dbMod.set(dbMod.ref(db, `campaign/liveMap/markers/${id}`), payload);
+    return payload;
+  }
+
+  async function deleteLiveMapMarker(markerId) {
+    if (!runtimeState.user || !sdk || !runtimeState.isGm || !markerId) return false;
+    const { db, dbMod } = sdk;
+    await dbMod.remove(dbMod.ref(db, `campaign/liveMap/markers/${sanitizeFirebaseKey(markerId)}`));
+    return true;
+  }
+
+  async function saveGmCustomNpcs(npcsList) {
+    if (!runtimeState.user || !sdk || !runtimeState.isGm) return false;
+    const { db, dbMod } = sdk;
+    const arr = Array.isArray(npcsList) ? npcsList : Object.values(npcsList || {});
+    const map = {};
+    arr.forEach((raw) => {
+      const n = normalizeCustomNpcPreset(raw);
+      if (n) map[n.id] = n;
+    });
+    await dbMod.set(dbMod.ref(db, `gmPrivate/${runtimeState.user.uid}/customNpcs`), stripUndefinedDeep(map));
+    return map;
+  }
+
+  // ===========================================================================
   // 3. UI GLOBALE : BOUTON NAVBAR + MODALE COMPTE & APPROBATION MJ
   // ===========================================================================
   function syncNavbarAccountButtons() {
@@ -2107,6 +2307,9 @@
     normalizePartyChest,
     emailToFirebaseKey,
     buildInvitedPlayerEntry,
+    normalizeAmbienceState,
+    normalizeLiveMapState,
+    normalizeCustomNpcPreset,
     init: loadFirebaseSdk,
     getState,
     subscribe,
@@ -2156,6 +2359,14 @@
     updatePartyChestCoins,
     savePartyChestItem,
     deletePartyChestItem,
+    subscribeAmbience,
+    publishAmbience,
+    triggerLiveSfx,
+    subscribeLiveMap,
+    updatePartyMapPosition,
+    saveLiveMapMarker,
+    deleteLiveMapMarker,
+    saveGmCustomNpcs,
     openAccountModal,
     closeAccountModal
   };

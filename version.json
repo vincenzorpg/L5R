@@ -1,6 +1,6 @@
 {
-  "version": "1.43.0",
-  "tag": "v1.43.0",
+  "version": "1.44.0",
+  "tag": "v1.44.0",
   "date": "2026-11-28",
-  "notes": "Espaces PJ Pré-Approuvés : auto-approbation immédiate des joueurs invités dans Firebase sans exposer leurs e-mails, accueil personnalisé par Samouraï (La Forge, Table Live, Doodle 2027) et panneau MJ de gestion des invitations"
+  "notes": "Pack Next-Gen Live : Ambiance sonore & bruitages synchronisés MJ → PJs, alertes visuelles/sonores (Mon Tour, Billet Secret, Projection), Carte de Rokugan Vivante (pion Escouade + marqueurs secrets révélables) et Bestiaire MJ personnalisé dans le Cloud"
 }
