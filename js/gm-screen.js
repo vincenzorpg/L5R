@@ -961,6 +961,14 @@
             });
             if (changedNote) renderPcs();
           }
+          if (privData.customNpcs && typeof privData.customNpcs === 'object') {
+            const norm = typeof fb.normalizeCustomNpcPreset === 'function'
+              ? Object.values(privData.customNpcs).map(fb.normalizeCustomNpcPreset).filter(Boolean)
+              : Object.values(privData.customNpcs).filter(Boolean);
+            state.customNpcs = norm;
+            populateSkirmishNpcPresetSelect();
+            renderCustomNpcsList();
+          }
           saveState();
         } finally {
           gmApplyingRemotePrivate = false;
@@ -1321,7 +1329,24 @@
   }
 
   function getSelectedNpcTemplate() {
-    const presetVal = document.getElementById('gm-skirmish-npc-preset')?.value;
+    const presetVal = String(document.getElementById('gm-skirmish-npc-preset')?.value || '');
+    if (presetVal.startsWith('gm:')) {
+      const targetId = presetVal.slice(3);
+      const custom = (Array.isArray(state.customNpcs) ? state.customNpcs : []).find((n) => n.id === targetId);
+      if (custom) {
+        return {
+          ...custom,
+          name: document.getElementById('gm-enemy-name')?.value || custom.name,
+          initFormula: document.getElementById('gm-enemy-init-formula')?.value || custom.initFormula,
+          armorTN: document.getElementById('gm-enemy-tn')?.value || custom.armorTN,
+          reduction: document.getElementById('gm-enemy-red')?.value || custom.reduction,
+          earth: document.getElementById('gm-enemy-earth')?.value || custom.earth,
+          attack: document.getElementById('gm-enemy-attack')?.value || custom.attack,
+          damage: document.getElementById('gm-enemy-damage')?.value || custom.damage,
+          notes: document.getElementById('gm-enemy-notes')?.value || custom.notes
+        };
+      }
+    }
     const idx = presetVal === 'custom' ? NaN : parseInt(presetVal, 10);
     if (!isNaN(idx) && ENEMY_PRESETS[idx]) {
       return {
@@ -2153,14 +2178,92 @@
   function populateSkirmishNpcPresetSelect() {
     const presetSelect = document.getElementById('gm-skirmish-npc-preset');
     if (!presetSelect) return;
+    const prevVal = presetSelect.value;
     const unlocked = isGmScenarioUnlocked();
     const visiblePresets = ENEMY_PRESETS
       .map((p, idx) => ({ p, idx }))
       .filter(({ p }) => unlocked || !p.gmOnly);
 
-    presetSelect.innerHTML = visiblePresets.map(({ p, idx }) =>
+    const customList = Array.isArray(state.customNpcs) ? state.customNpcs : [];
+    const customGroupHtml = customList.length > 0
+      ? `<optgroup label="☁️ Mon Bestiaire Personnalisé MJ">${customList.map((p) =>
+          `<option value="gm:${escapeHtml(p.id)}">★ ${escapeHtml(p.name)} (Init ${escapeHtml(p.initFormula)}, ND ${p.armorTN}, Toucher ${escapeHtml(p.attack)}, Dégâts ${escapeHtml(p.damage)})</option>`
+        ).join('')}</optgroup>`
+      : '';
+
+    const stdOptionsHtml = visiblePresets.map(({ p, idx }) =>
       `<option value="${idx}">${escapeHtml(p.name)} (Init ${p.initFormula}, ND ${p.armorTN}, Toucher ${p.attack}, Dégâts ${p.damage})</option>`
-    ).join('') + '<option value="custom">— PNJ Personnalisé —</option>';
+    ).join('');
+
+    presetSelect.innerHTML = `${customGroupHtml}<optgroup label="⚔️ Bestiaire Standard L5R 4e">${stdOptionsHtml}</optgroup><option value="custom">— PNJ Personnalisé —</option>`;
+    if (prevVal && presetSelect.querySelector(`option[value="${CSS.escape ? CSS.escape(prevVal) : prevVal}"]`)) {
+      presetSelect.value = prevVal;
+    }
+  }
+
+  function renderCustomNpcsList() {
+    const wrap = document.getElementById('gm-custom-npcs-list');
+    if (!wrap) return;
+    const list = Array.isArray(state.customNpcs) ? state.customNpcs : [];
+    if (list.length === 0) {
+      wrap.innerHTML = '';
+      return;
+    }
+    wrap.innerHTML = list.map((npc) => `
+      <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-[10px]">
+        <button type="button" data-action="load-custom-npc" data-npc-id="${escapeHtml(npc.id)}" class="hover:text-amber-300 font-bold cursor-pointer">★ ${escapeHtml(npc.name)}</button>
+        <button type="button" data-action="delete-custom-npc" data-npc-id="${escapeHtml(npc.id)}" class="text-stone-400 hover:text-red-300 cursor-pointer" title="Supprimer du Bestiaire MJ">✕</button>
+      </span>
+    `).join('');
+  }
+
+  async function saveCurrentNpcToCustomBestiary() {
+    const raw = {
+      name: document.getElementById('gm-enemy-name')?.value || '',
+      initFormula: document.getElementById('gm-enemy-init-formula')?.value || '4g2',
+      armorTN: document.getElementById('gm-enemy-tn')?.value || 15,
+      reduction: document.getElementById('gm-enemy-red')?.value || 0,
+      earth: document.getElementById('gm-enemy-earth')?.value || 2,
+      attack: document.getElementById('gm-enemy-attack')?.value || '4g2',
+      damage: document.getElementById('gm-enemy-damage')?.value || '4g2',
+      notes: document.getElementById('gm-enemy-notes')?.value || ''
+    };
+    const fb = window.L5RFirebase;
+    const normalized = typeof fb?.normalizeCustomNpcPreset === 'function'
+      ? fb.normalizeCustomNpcPreset(raw)
+      : (raw.name.trim() ? { ...raw, id: `npc_${Date.now()}`, name: raw.name.trim(), armorTN: parseInt(raw.armorTN, 10) || 15, reduction: parseInt(raw.reduction, 10) || 0, earth: parseInt(raw.earth, 10) || 2 } : null);
+    if (!normalized) {
+      alert('Indiquez d\'abord un nom pour ce PNJ avant de l\'enregistrer.');
+      return;
+    }
+    if (!Array.isArray(state.customNpcs)) state.customNpcs = [];
+    const existingIdx = state.customNpcs.findIndex((n) => n.name.toLowerCase() === normalized.name.toLowerCase());
+    if (existingIdx >= 0) {
+      normalized.id = state.customNpcs[existingIdx].id;
+      state.customNpcs[existingIdx] = normalized;
+    } else {
+      state.customNpcs.unshift(normalized);
+    }
+    saveState();
+    populateSkirmishNpcPresetSelect();
+    renderCustomNpcsList();
+    const presetSelect = document.getElementById('gm-skirmish-npc-preset');
+    if (presetSelect) presetSelect.value = `gm:${normalized.id}`;
+    if (fb?.getState?.()?.isGm && typeof fb.saveGmCustomNpcs === 'function') {
+      fb.saveGmCustomNpcs(state.customNpcs).catch(() => {});
+    }
+  }
+
+  function deleteCustomNpcPreset(npcId) {
+    if (!npcId || !Array.isArray(state.customNpcs)) return;
+    state.customNpcs = state.customNpcs.filter((n) => n.id !== npcId);
+    saveState();
+    populateSkirmishNpcPresetSelect();
+    renderCustomNpcsList();
+    const fb = window.L5RFirebase;
+    if (fb?.getState?.()?.isGm && typeof fb.saveGmCustomNpcs === 'function') {
+      fb.saveGmCustomNpcs(state.customNpcs).catch(() => {});
+    }
   }
 
   function pushCombatLog(entryText) {
@@ -2198,7 +2301,81 @@
   let _ambienceTimer = null;
   let _activeAmbience = null;
 
-  function stopGmAmbience() {
+  function isAmbienceBroadcastEnabled() {
+    const cb = document.getElementById('gm-ambience-broadcast');
+    const fb = typeof window !== 'undefined' ? window.L5RFirebase : null;
+    return Boolean((!cb || cb.checked) && fb?.getState?.()?.isGm);
+  }
+
+  function playGmSfx(type) {
+    if (typeof window === 'undefined') return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx) {
+      if (!_ambienceCtx) _ambienceCtx = new AudioCtx();
+      if (_ambienceCtx.state === 'suspended') _ambienceCtx.resume().catch(() => {});
+      const now = _ambienceCtx.currentTime;
+      const volSlider = document.getElementById('gm-ambience-volume');
+      const vol = Math.max(0.15, ((volSlider ? Number(volSlider.value) : 45) / 100) * 0.55);
+
+      if (type === 'gong') {
+        [130, 195, 260, 311].forEach((freq, i) => {
+          const osc = _ambienceCtx.createOscillator();
+          const g = _ambienceCtx.createGain();
+          osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.94, now + 2.4);
+          g.gain.setValueAtTime(vol / (i + 1.2), now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 2.5);
+          osc.connect(g);
+          g.connect(_ambienceCtx.destination);
+          osc.start(now);
+          osc.stop(now + 2.55);
+        });
+      } else if (type === 'blade') {
+        const osc = _ambienceCtx.createOscillator();
+        const g = _ambienceCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(2400, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.28);
+        const filter = _ambienceCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1800;
+        filter.Q.value = 4;
+        g.gain.setValueAtTime(vol * 0.6, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.connect(filter);
+        filter.connect(g);
+        g.connect(_ambienceCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.32);
+      } else if (type === 'thunder') {
+        const len = Math.floor(_ambienceCtx.sampleRate * 1.4);
+        const buf = _ambienceCtx.createBuffer(1, len, _ambienceCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < len; i++) {
+          last = (last + 0.08 * (Math.random() * 2 - 1)) / 1.08;
+          data[i] = last * Math.exp(-i / (_ambienceCtx.sampleRate * 0.55));
+        }
+        const src = _ambienceCtx.createBufferSource();
+        src.buffer = buf;
+        const filter = _ambienceCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 220;
+        const g = _ambienceCtx.createGain();
+        g.gain.setValueAtTime(vol * 1.4, now);
+        src.connect(filter);
+        filter.connect(g);
+        g.connect(_ambienceCtx.destination);
+        src.start(now);
+      }
+    }
+    if (isAmbienceBroadcastEnabled() && typeof window.L5RFirebase?.triggerLiveSfx === 'function') {
+      window.L5RFirebase.triggerLiveSfx(type).catch(() => {});
+    }
+  }
+
+  function stopGmAmbience(skipBroadcast = false) {
     if (_ambienceTimer) {
       clearInterval(_ambienceTimer);
       _ambienceTimer = null;
@@ -2214,6 +2391,10 @@
     document.querySelectorAll('[data-action="ambience-play"]').forEach((b) => {
       b.classList.remove('border-amber-400', 'bg-amber-950/50', 'text-amber-200');
     });
+    if (!skipBroadcast && isAmbienceBroadcastEnabled() && typeof window.L5RFirebase?.publishAmbience === 'function') {
+      const volSlider = document.getElementById('gm-ambience-volume');
+      window.L5RFirebase.publishAmbience('none', volSlider ? Number(volSlider.value) : 35).catch(() => {});
+    }
   }
 
   function startGmAmbience(mode) {
@@ -2221,10 +2402,10 @@
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     if (_activeAmbience === mode) {
-      stopGmAmbience();
+      stopGmAmbience(false);
       return;
     }
-    stopGmAmbience();
+    stopGmAmbience(true);
     if (!_ambienceCtx) _ambienceCtx = new AudioCtx();
     if (_ambienceCtx.state === 'suspended') _ambienceCtx.resume().catch(() => {});
 
@@ -2290,6 +2471,9 @@
       b.classList.toggle('bg-amber-950/50', active);
       b.classList.toggle('text-amber-200', active);
     });
+    if (isAmbienceBroadcastEnabled() && typeof window.L5RFirebase?.publishAmbience === 'function') {
+      window.L5RFirebase.publishAmbience(mode, Math.round(vol * 100)).catch(() => {});
+    }
   }
 
   function getGmScenariosList() {
@@ -2953,9 +3137,17 @@
       fillCustomFields(ENEMY_PRESETS[0]);
 
       presetSelect.addEventListener('change', () => {
-        const idx = parseInt(presetSelect.value, 10);
+        const val = String(presetSelect.value || '');
+        if (val.startsWith('gm:')) {
+          const custom = (Array.isArray(state.customNpcs) ? state.customNpcs : []).find((n) => n.id === val.slice(3));
+          if (custom) fillCustomFields(custom);
+          return;
+        }
+        const idx = parseInt(val, 10);
         if (!isNaN(idx) && ENEMY_PRESETS[idx]) fillCustomFields(ENEMY_PRESETS[idx]);
       });
+      renderCustomNpcsList();
+      document.getElementById('gm-save-custom-npc-btn')?.addEventListener('click', saveCurrentNpcToCustomBestiary);
     }
 
     // Modèles d'adversaire pour Duel Iaijutsu
@@ -3440,6 +3632,20 @@
         startGmAmbience(btn.getAttribute('data-ambience'));
       } else if (action === 'ambience-stop') {
         stopGmAmbience();
+      } else if (action === 'ambience-sfx') {
+        playGmSfx(btn.getAttribute('data-sfx'));
+      } else if (action === 'load-custom-npc') {
+        const npcId = btn.getAttribute('data-npc-id');
+        const custom = (Array.isArray(state.customNpcs) ? state.customNpcs : []).find((n) => n.id === npcId);
+        if (custom) {
+          const presetSelect = document.getElementById('gm-skirmish-npc-preset');
+          if (presetSelect) {
+            presetSelect.value = `gm:${custom.id}`;
+            presetSelect.dispatchEvent(new Event('change'));
+          }
+        }
+      } else if (action === 'delete-custom-npc') {
+        deleteCustomNpcPreset(btn.getAttribute('data-npc-id'));
       } else if (action === 'set-active-turn') {
         const idx = parseInt(btn.getAttribute('data-turn-index'), 10);
         if (!isNaN(idx) && idx >= 0 && idx < state.combat.combatants.length) {
@@ -3478,10 +3684,17 @@
       }
     });
 
+    let ambienceVolTimer = null;
     document.getElementById('gm-ambience-volume')?.addEventListener('input', (e) => {
+      const volPct = Number(e.target.value) || 0;
       if (_ambienceGain) {
-        const vol = (Number(e.target.value) || 0) / 100;
-        _ambienceGain.gain.value = Math.max(0.005, vol * 0.35);
+        _ambienceGain.gain.value = Math.max(0.005, (volPct / 100) * 0.35);
+      }
+      if (_activeAmbience && isAmbienceBroadcastEnabled() && typeof window.L5RFirebase?.publishAmbience === 'function') {
+        clearTimeout(ambienceVolTimer);
+        ambienceVolTimer = setTimeout(() => {
+          window.L5RFirebase.publishAmbience(_activeAmbience, volPct).catch(() => {});
+        }, 250);
       }
     });
 

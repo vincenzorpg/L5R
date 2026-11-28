@@ -162,8 +162,265 @@
     rewards: [],
     clues: [],
     clueFilter: 'all',
-    chest: { koku: 0, bu: 0, zeni: 0, items: [] }
+    chest: { koku: 0, bu: 0, zeni: 0, items: [] },
+    ambience: { track: 'none', volume: 35, sfx: { type: '', id: '' } },
+    audioEnabled: false,
+    alertsEnabled: true,
+    lastSfxId: '',
+    lastTurnKey: '',
+    whispersInitialized: false,
+    lastWhisperCount: 0
   };
+
+  // ===========================================================================
+  // MOTEUR AUDIO LIVE & ALERTES (AMBIANCE MJ → PJS + MON TOUR / BILLET SECRET)
+  // ===========================================================================
+  let liveAudioCtx = null;
+  let liveAmbienceGain = null;
+  let liveAmbienceNodes = [];
+  let liveAmbienceTimer = null;
+  let activeLiveTrack = 'none';
+  let alertToastTimer = null;
+
+  function ensureLiveAudioCtx() {
+    if (typeof window === 'undefined') return null;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!liveAudioCtx) liveAudioCtx = new AudioCtx();
+    if (liveAudioCtx.state === 'suspended') liveAudioCtx.resume().catch(() => {});
+    return liveAudioCtx;
+  }
+
+  function stopLiveAmbience() {
+    if (liveAmbienceTimer) {
+      clearInterval(liveAmbienceTimer);
+      liveAmbienceTimer = null;
+    }
+    liveAmbienceNodes.forEach((n) => {
+      try { if (typeof n.stop === 'function') n.stop(); } catch (_) {}
+      try { if (typeof n.disconnect === 'function') n.disconnect(); } catch (_) {}
+    });
+    liveAmbienceNodes = [];
+    liveAmbienceGain = null;
+    activeLiveTrack = 'none';
+  }
+
+  function applyLiveAmbience(amb) {
+    uiState.ambience = amb || { track: 'none', volume: 35, sfx: { type: '', id: '' } };
+    if (!uiState.audioEnabled) {
+      stopLiveAmbience();
+      return;
+    }
+    const track = uiState.ambience.track || 'none';
+    const vol = Math.max(0, Math.min(100, Number(uiState.ambience.volume) || 35)) / 100;
+    if (track === 'none') {
+      stopLiveAmbience();
+      return;
+    }
+    if (activeLiveTrack === track && liveAmbienceGain) {
+      liveAmbienceGain.gain.value = Math.max(0.005, vol * 0.35);
+      return;
+    }
+    stopLiveAmbience();
+    const ctx = ensureLiveAudioCtx();
+    if (!ctx) return;
+
+    liveAmbienceGain = ctx.createGain();
+    liveAmbienceGain.gain.value = Math.max(0.01, vol * 0.35);
+    liveAmbienceGain.connect(ctx.destination);
+    liveAmbienceNodes.push(liveAmbienceGain);
+
+    if (track === 'rain' || track === 'wind' || track === 'fire') {
+      const len = ctx.sampleRate * 2;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < len; i++) {
+        lastOut = (lastOut + 0.04 * (Math.random() * 2 - 1)) / 1.04;
+        data[i] = lastOut;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const filter = ctx.createBiquadFilter();
+      filter.type = track === 'rain' ? 'bandpass' : 'lowpass';
+      filter.frequency.value = track === 'rain' ? 1100 : track === 'wind' ? 420 : 260;
+      filter.Q.value = track === 'wind' ? 3.5 : 0.9;
+      src.connect(filter);
+      filter.connect(liveAmbienceGain);
+      src.start();
+      liveAmbienceNodes.push(src, filter);
+    } else if (track === 'drum') {
+      const triggerBeat = () => {
+        if (!liveAudioCtx || !liveAmbienceGain) return;
+        const osc = liveAudioCtx.createOscillator();
+        const g = liveAudioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(110, liveAudioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(42, liveAudioCtx.currentTime + 0.35);
+        g.gain.setValueAtTime(0.9, liveAudioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, liveAudioCtx.currentTime + 0.45);
+        osc.connect(g);
+        g.connect(liveAmbienceGain);
+        osc.start();
+        osc.stop(liveAudioCtx.currentTime + 0.46);
+      };
+      triggerBeat();
+      liveAmbienceTimer = setInterval(triggerBeat, 950);
+    }
+    activeLiveTrack = track;
+  }
+
+  function playLiveSfx(type) {
+    if (!uiState.audioEnabled) return;
+    const ctx = ensureLiveAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const vol = Math.max(0.15, ((Number(uiState.ambience?.volume) || 40) / 100) * 0.55);
+
+    if (type === 'gong') {
+      [130, 195, 260, 311].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.94, now + 2.4);
+        g.gain.setValueAtTime(vol / (i + 1.2), now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 2.5);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 2.55);
+      });
+    } else if (type === 'blade') {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(2400, now);
+      osc.frequency.exponentialRampToValueAtTime(520, now + 0.28);
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 1800;
+      filter.Q.value = 4;
+      g.gain.setValueAtTime(vol * 0.6, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc.connect(filter);
+      filter.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.32);
+    } else if (type === 'thunder') {
+      const len = Math.floor(ctx.sampleRate * 1.4);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        last = (last + 0.08 * (Math.random() * 2 - 1)) / 1.08;
+        data[i] = last * Math.exp(-i / (ctx.sampleRate * 0.55));
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 220;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(vol * 1.4, now);
+      src.connect(filter);
+      filter.connect(g);
+      g.connect(ctx.destination);
+      src.start(now);
+    } else if (type === 'bell') {
+      [587.33, 880].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.09);
+        g.gain.setValueAtTime(vol * 0.4, now + i * 0.09);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.55);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now + i * 0.09);
+        osc.stop(now + i * 0.09 + 0.6);
+      });
+    }
+  }
+
+  function showAlertToast(message, tone = 'amber', playSound = true) {
+    if (!uiState.alertsEnabled || !message) return;
+    const toast = document.getElementById('tl-alert-toast');
+    const body = document.getElementById('tl-alert-toast-body');
+    if (toast && body) {
+      const toneBorder = tone === 'purple'
+        ? 'border-purple-400'
+        : (tone === 'emerald' ? 'border-emerald-400' : 'border-amber-400');
+      toast.className = `fixed bottom-4 right-4 left-4 sm:left-auto sm:max-w-md z-[85] px-4 py-3 rounded-2xl border-2 ${toneBorder} bg-[#1a110e]/95 shadow-2xl backdrop-blur-md flex items-center justify-between gap-3 text-xs`;
+      body.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(alertToastTimer);
+      alertToastTimer = setTimeout(() => toast.classList.add('hidden'), 6500);
+    }
+    if (playSound) playLiveSfx('bell');
+  }
+
+  function getMySamuraiNames() {
+    const names = new Set();
+    const s = window.L5RFirebase?.getState?.();
+    if (s?.invitedProfile?.samuraiName) names.add(String(s.invitedProfile.samuraiName).trim().toLowerCase());
+    if (s?.cloudCharacters && typeof s.cloudCharacters === 'object') {
+      Object.values(s.cloudCharacters).forEach((c) => {
+        if (c?.name) names.add(String(c.name).trim().toLowerCase());
+      });
+    }
+    try {
+      const draftRaw = localStorage.getItem('l5r_current_character_draft_v4');
+      if (draftRaw) {
+        const draft = JSON.parse(draftRaw);
+        if (draft?.name) names.add(String(draft.name).trim().toLowerCase());
+      }
+    } catch (_) {}
+    return names;
+  }
+
+  function checkMyTurnAlert(sk) {
+    if (!sk || !sk.active || !Array.isArray(sk.combatants) || sk.combatants.length === 0) {
+      uiState.lastTurnKey = '';
+      return;
+    }
+    const activeIdx = Math.max(0, Math.min(sk.combatants.length - 1, parseInt(sk.activeIndex, 10) || 0));
+    const activeComb = sk.combatants[activeIdx];
+    if (!activeComb || activeComb.type !== 'pc') return;
+    const turnKey = `${sk.round || 1}|${activeIdx}|${activeComb.name}`;
+    if (turnKey === uiState.lastTurnKey) return;
+    uiState.lastTurnKey = turnKey;
+
+    const myNames = getMySamuraiNames();
+    const combName = String(activeComb.name || '').trim().toLowerCase();
+    const isMine = Array.from(myNames).some((n) => n && (combName === n || combName.includes(n) || n.includes(combName)));
+    if (isMine) {
+      showAlertToast(`⚔️ C'EST À VOUS D'AGIR ! (${activeComb.name} — Round ${sk.round || 1})`, 'amber', true);
+    }
+  }
+
+  function syncAudioAndAlertButtons() {
+    const audioBtn = document.getElementById('tl-audio-toggle-btn');
+    const alertsBtn = document.getElementById('tl-alerts-toggle-btn');
+    if (audioBtn) {
+      const trackLabels = { rain: 'Pluie', wind: 'Vent', fire: 'Brasero', drum: 'Tambour' };
+      const trackLabel = uiState.ambience?.track && uiState.ambience.track !== 'none'
+        ? ` (${trackLabels[uiState.ambience.track] || uiState.ambience.track})`
+        : '';
+      audioBtn.textContent = uiState.audioEnabled ? `🔊 Audio Live : On${trackLabel}` : '🔇 Audio Live : Off';
+      audioBtn.className = uiState.audioEnabled
+        ? 'px-3 py-2 rounded-xl bg-emerald-950/75 hover:bg-emerald-900 border border-emerald-400/60 text-emerald-200 font-imperial font-bold text-xs cursor-pointer transition'
+        : 'px-3 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-300 font-imperial font-bold text-xs cursor-pointer transition';
+    }
+    if (alertsBtn) {
+      alertsBtn.textContent = uiState.alertsEnabled ? '🔔 Alertes : On' : '🔕 Alertes : Off';
+      alertsBtn.className = uiState.alertsEnabled
+        ? 'px-3 py-2 rounded-xl bg-amber-950/60 hover:bg-amber-900/70 border border-amber-500/45 text-amber-200 font-imperial font-bold text-xs cursor-pointer transition'
+        : 'px-3 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-400 font-imperial font-bold text-xs cursor-pointer transition';
+    }
+  }
 
   let unsubs = [];
   let subscribed = false;
@@ -707,7 +964,7 @@
     if (subscribed) return;
     subscribed = true;
 
-    const [uParty, uSkirmish, uDice, uSess, uProj, uWhisp, uRew, uClues, uChest] = await Promise.all([
+    const [uParty, uSkirmish, uDice, uSess, uProj, uWhisp, uRew, uClues, uChest, uAmb] = await Promise.all([
       fb.subscribePublicParty((partyList) => {
         uiState.party = partyList || [];
         renderPublicParty();
@@ -716,6 +973,7 @@
       fb.subscribePublicSkirmish((skirmishSnap) => {
         uiState.skirmish = skirmishSnap;
         renderPublicSkirmish();
+        checkMyTurnAlert(skirmishSnap);
       }),
       fb.subscribeDiceFeed((feedList) => {
         uiState.diceFeed = feedList || [];
@@ -727,11 +985,24 @@
         renderNextSessionBanner();
       }) : Promise.resolve(() => {}),
       fb.subscribeProjection ? fb.subscribeProjection((proj) => {
+        const prevKey = uiState.lastOpenedProjKey;
         uiState.projection = proj;
         renderProjection();
+        if (proj && proj.active && prevKey && uiState.lastOpenedProjKey !== prevKey) {
+          showAlertToast(`📡 Nouvelle projection du MJ : ${proj.title || 'Illustration'}`, 'purple', true);
+        }
       }) : Promise.resolve(() => {}),
       fb.subscribeMyWhispers ? fb.subscribeMyWhispers((msgs) => {
-        uiState.whispers = msgs || [];
+        const list = msgs || [];
+        if (uiState.whispersInitialized && list.length > uiState.lastWhisperCount) {
+          const latest = list[list.length - 1];
+          if (latest && latest.senderIsGm) {
+            showAlertToast('✉️ Nouveau billet secret reçu du Maître du Jeu !', 'purple', true);
+          }
+        }
+        uiState.whispersInitialized = true;
+        uiState.lastWhisperCount = list.length;
+        uiState.whispers = list;
         renderWhispers();
       }) : Promise.resolve(() => {}),
       fb.subscribeRewardsLog ? fb.subscribeRewardsLog((list) => {
@@ -745,9 +1016,23 @@
       fb.subscribePartyChest ? fb.subscribePartyChest((chest) => {
         uiState.chest = chest || { koku: 0, bu: 0, zeni: 0, items: [] };
         renderPartyChest();
+      }) : Promise.resolve(() => {}),
+      fb.subscribeAmbience ? fb.subscribeAmbience((amb) => {
+        applyLiveAmbience(amb);
+        syncAudioAndAlertButtons();
+        const sfx = amb?.sfx;
+        if (sfx && sfx.id && sfx.id !== uiState.lastSfxId) {
+          const isRecent = !sfx.triggeredAt || (Date.now() - (Date.parse(sfx.triggeredAt) || 0)) < 15000;
+          uiState.lastSfxId = sfx.id;
+          if (isRecent) {
+            playLiveSfx(sfx.type);
+            const sfxLabels = { gong: '🔔 Le gong résonne dans la salle…', blade: '⚔️ Une lame est dégainée !', thunder: '⚡ Le tonnerre gronde sur Rokugan…' };
+            if (sfxLabels[sfx.type]) showAlertToast(sfxLabels[sfx.type], 'amber', false);
+          }
+        }
       }) : Promise.resolve(() => {})
     ]);
-    unsubs.push(uParty, uSkirmish, uDice, uSess, uProj, uWhisp, uRew, uClues, uChest);
+    unsubs.push(uParty, uSkirmish, uDice, uSess, uProj, uWhisp, uRew, uClues, uChest, uAmb);
   }
 
   function initTableLivePage() {
@@ -762,7 +1047,29 @@
     renderRewardsLog();
     renderClues();
     renderPartyChest();
+    syncAudioAndAlertButtons();
     bindLiveSubscriptions();
+
+    document.getElementById('tl-audio-toggle-btn')?.addEventListener('click', () => {
+      uiState.audioEnabled = !uiState.audioEnabled;
+      if (uiState.audioEnabled) {
+        ensureLiveAudioCtx();
+        applyLiveAmbience(uiState.ambience);
+        playLiveSfx('bell');
+      } else {
+        stopLiveAmbience();
+      }
+      syncAudioAndAlertButtons();
+    });
+
+    document.getElementById('tl-alerts-toggle-btn')?.addEventListener('click', () => {
+      uiState.alertsEnabled = !uiState.alertsEnabled;
+      syncAudioAndAlertButtons();
+    });
+
+    document.getElementById('tl-alert-toast-close')?.addEventListener('click', () => {
+      document.getElementById('tl-alert-toast')?.classList.add('hidden');
+    });
 
     document.getElementById('tl-dice-roll-btn')?.addEventListener('click', () => executeLiveTableRoll());
     document.getElementById('tl-dice-formula')?.addEventListener('keydown', (e) => {

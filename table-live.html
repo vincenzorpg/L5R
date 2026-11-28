@@ -36,6 +36,12 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button type="button" id="tl-audio-toggle-btn" class="px-3 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-300 font-imperial font-bold text-xs cursor-pointer transition" title="Activer la réception audio en direct (ambiance &amp; bruitages du MJ)">
+          🔇 Audio Live : Off
+        </button>
+        <button type="button" id="tl-alerts-toggle-btn" class="px-3 py-2 rounded-xl bg-amber-950/60 hover:bg-amber-900/70 border border-amber-500/45 text-amber-200 font-imperial font-bold text-xs cursor-pointer transition" title="Afficher les alertes visuelles et sonores (mon tour, billet secret, projection)">
+          🔔 Alertes : On
+        </button>
         <a href="createcharacter.html" class="px-3.5 py-2 rounded-xl bg-red-950/70 hover:bg-red-900 border border-red-500/50 text-red-200 font-imperial font-bold text-xs transition">
           ⚔️ La Forge (Ma Fiche)
         </a>
@@ -44,6 +50,12 @@
         </a>
       </div>
     </section>
+
+    <!-- BANDEAU ALERTE DYNAMIQUE (MON TOUR / BILLET SECRET / PROJECTION / SFX) -->
+    <div id="tl-alert-toast" class="hidden fixed bottom-4 right-4 left-4 sm:left-auto sm:max-w-md z-[85] px-4 py-3 rounded-2xl border-2 border-amber-400 bg-[#1a110e]/95 shadow-2xl backdrop-blur-md flex items-center justify-between gap-3 text-xs">
+      <div id="tl-alert-toast-body" class="font-imperial font-bold text-amber-200 leading-snug"></div>
+      <button type="button" id="tl-alert-toast-close" class="px-2 py-0.5 rounded bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-300 text-[10px] cursor-pointer shrink-0">✕</button>
+    </div>
 
     <!-- BANDEAU CONNEXION / STATUT TEMPS RÉEL -->
     <section id="table-live-status-banner" class="card-clean rounded-2xl px-4 py-3 border border-amber-500/35 bg-black/45 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -302,7 +314,7 @@
   <footer class="py-6 text-center text-xs text-stone-600 border-t border-stone-900 bg-black/60 mt-10">
     <div>Campagne de la Chronique de Rokugan — La Table Live (Compagnon Temps Réel L5R 4e)</div>
     <div id="site-version-footer" class="mt-2 text-[10px] text-stone-500 font-mono flex items-center justify-center gap-2 no-print">
-      <span id="site-version-label">v1.43.0</span>
+      <span id="site-version-label">v1.44.0</span>
       <span>•</span>
       <a id="site-version-link" href="https://github.com/vincenzorpg/L5R/releases" target="_blank" rel="noopener noreferrer" class="hover:text-amber-300 transition underline decoration-stone-700 hover:decoration-amber-400">Releases GitHub ↗</a>
     </div>

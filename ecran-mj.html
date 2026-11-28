@@ -197,6 +197,13 @@
                     <input id="gm-enemy-damage" type="text" placeholder="Dégâts" title="Jet de dégâts" class="rounded bg-[#0d0b0b] border border-stone-700 px-2 py-1 text-stone-200 font-mono" />
                     <input id="gm-enemy-notes" type="text" placeholder="Notes PNJ..." class="col-span-full rounded bg-[#0d0b0b] border border-stone-700 px-2 py-1 text-stone-200" />
                   </div>
+                  <div class="mt-2 pt-2 border-t border-stone-800/80 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-[10px] text-stone-400">☁️ Sauvegardez vos PNJs &amp; boss récurrents dans votre Bestiaire MJ Cloud.</span>
+                    <button id="gm-save-custom-npc-btn" type="button" class="px-2.5 py-1 rounded bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/50 text-emerald-200 font-imperial font-bold text-[10px] cursor-pointer transition">
+                      💾 Enregistrer dans mon Bestiaire MJ
+                    </button>
+                  </div>
+                  <div id="gm-custom-npcs-list" class="mt-2 flex flex-wrap gap-1.5"></div>
                 </details>
               </div>
             </div>
@@ -712,6 +719,19 @@
             </label>
             <button type="button" data-action="ambience-stop" class="px-2.5 py-1 rounded bg-red-950/50 hover:bg-red-900/70 border border-red-700/40 text-red-200 font-bold cursor-pointer">⏹️ Silence</button>
           </div>
+          <div class="pt-2 border-t border-stone-800/80 space-y-2 text-[10px]">
+            <div class="flex items-center justify-between gap-2">
+              <span class="uppercase tracking-wider font-imperial font-bold text-amber-300">⚡ Bruitages 1-Clic</span>
+              <label class="flex items-center gap-1 text-emerald-300 font-bold cursor-pointer" title="Diffuser l'ambiance et les bruitages en direct sur La Table Live des PJs">
+                <input id="gm-ambience-broadcast" type="checkbox" checked class="accent-emerald-500" /> 📡 Diffuser aux PJs
+              </label>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-action="ambience-sfx" data-sfx="gong" class="px-2 py-1.5 rounded bg-amber-950/50 hover:bg-amber-900/70 border border-amber-500/40 text-amber-200 font-bold cursor-pointer transition">🔔 Gong</button>
+              <button type="button" data-action="ambience-sfx" data-sfx="blade" class="px-2 py-1.5 rounded bg-sky-950/50 hover:bg-sky-900/70 border border-sky-500/40 text-sky-200 font-bold cursor-pointer transition">⚔️ Lame</button>
+              <button type="button" data-action="ambience-sfx" data-sfx="thunder" class="px-2 py-1.5 rounded bg-purple-950/50 hover:bg-purple-900/70 border border-purple-500/40 text-purple-200 font-bold cursor-pointer transition">⚡ Tonnerre</button>
+            </div>
+          </div>
         </section>
 
         <!-- 5. GÉNÉRATEUR EXPRESS (NOMS & RENCONTRES) -->
@@ -804,7 +824,7 @@
   <footer class="py-6 text-center text-xs text-stone-600 border-t border-stone-900 bg-black/80 mt-8">
     <div>Légende des Cinq Anneaux (4e Édition) — Écran du Maître du Jeu • Les Chroniques de Rokugan</div>
     <div id="site-version-footer" class="mt-2 text-[10px] text-stone-500 font-mono flex items-center justify-center gap-2 no-print">
-      <span id="site-version-label">v1.43.0</span>
+      <span id="site-version-label">v1.44.0</span>
       <span>•</span>
       <a id="site-version-link" href="https://github.com/vincenzorpg/L5R/releases" target="_blank" rel="noopener noreferrer" class="hover:text-amber-300 transition underline decoration-stone-700 hover:decoration-amber-400">Releases GitHub ↗</a>
     </div>

@@ -366,6 +366,282 @@
 
       markersLayer.innerHTML = '';
       markersLayer.appendChild(frag);
+      renderLiveOverlayPins();
+    }
+
+    // =========================================================================
+    // CARTE DE ROKUGAN VIVANTE (FIREBASE RTDB : ESCOUADE + MARQUEURS MJ/PJS)
+    // =========================================================================
+    const LIVE_MARKER_META = {
+      lieu: { icon: '📍', label: 'Lieu', color: '#fbbf24', bg: 'bg-amber-950/90 border-amber-400 text-amber-200' },
+      rumeur: { icon: '💬', label: 'Rumeur', color: '#38bdf8', bg: 'bg-sky-950/90 border-sky-400 text-sky-200' },
+      danger: { icon: '⚠️', label: 'Danger', color: '#f87171', bg: 'bg-red-950/90 border-red-500 text-red-200' },
+      camp: { icon: '⛺', label: 'Camp', color: '#34d399', bg: 'bg-emerald-950/90 border-emerald-400 text-emerald-200' }
+    };
+
+    const liveMapState = {
+      partyPos: null,
+      markers: [],
+      gmMode: 'nav',
+      isGm: false,
+      unsub: null
+    };
+
+    function escapeMapHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderLiveOverlayPins() {
+      if (!markersLayer) return;
+      markersLayer.querySelectorAll('.map-live-pin').forEach((n) => n.remove());
+
+      // 1. Marqueurs de campagne Live
+      (liveMapState.markers || []).forEach((mk) => {
+        const meta = LIVE_MARKER_META[mk.type] || LIVE_MARKER_META.lieu;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `map-pin map-live-pin group ${mk.revealed ? '' : 'opacity-75'}`;
+        btn.style.left = `${mk.x}%`;
+        btn.style.top = `${mk.y}%`;
+        btn.style.setProperty('--pin-color', meta.color);
+        btn.style.zIndex = '35';
+        btn.innerHTML = `
+          <span class="w-7 h-7 rounded-full border-2 flex items-center justify-center text-xs shadow-lg ${meta.bg} ${mk.revealed ? '' : 'border-dashed'}">
+            ${meta.icon}
+          </span>
+          <span class="map-pin-label is-visible ${mk.revealed ? '' : '!border-purple-400 !text-purple-200'}">${mk.revealed ? '' : '🔒 '}${escapeMapHtml(mk.label)}</span>
+        `;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (detailCard) {
+            detailCard.innerHTML = `
+              <div class="space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-lg border flex items-center justify-center text-base shrink-0 ${meta.bg}">${meta.icon}</span>
+                    <div>
+                      <h2 class="font-imperial font-bold text-sm text-amber-200">${escapeMapHtml(mk.label)}</h2>
+                      <div class="text-[10px] text-stone-400">${meta.label} • ${mk.revealed ? '👁️ Visible par l\'Escouade' : '🔒 Secret MJ (non révélé)'}</div>
+                    </div>
+                  </div>
+                  <button type="button" id="btn-focus-live-mk" class="px-2 py-1 rounded bg-stone-900 hover:bg-stone-800 border border-stone-700 text-[10px] font-bold text-amber-300 cursor-pointer">🎯 Centrer</button>
+                </div>
+                ${mk.note ? `<p class="text-xs text-stone-300 leading-relaxed">${escapeMapHtml(mk.note)}</p>` : '<p class="text-xs text-stone-500 italic">Aucune note associée.</p>'}
+              </div>
+            `;
+            document.getElementById('btn-focus-live-mk')?.addEventListener('click', () => focusOnCoords(mk.x, mk.y, 2.0));
+          }
+        });
+        markersLayer.appendChild(btn);
+      });
+
+      // 2. Pion Escouade des PJs (toujours au-dessus)
+      if (liveMapState.partyPos) {
+        const p = liveMapState.partyPos;
+        const pBtn = document.createElement('button');
+        pBtn.type = 'button';
+        pBtn.className = 'map-pin map-live-pin is-pulse';
+        pBtn.style.left = `${p.x}%`;
+        pBtn.style.top = `${p.y}%`;
+        pBtn.style.setProperty('--pin-color', '#facc15');
+        pBtn.style.zIndex = '45';
+        pBtn.setAttribute('aria-label', p.label || 'Position actuelle de l\'Escouade');
+        pBtn.innerHTML = `
+          <span class="w-9 h-9 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 border-2 border-white text-black font-bold text-base flex items-center justify-center shadow-[0_0_16px_rgba(250,204,21,0.85)]">
+            🏯
+          </span>
+          <span class="map-pin-label is-visible !bg-amber-950/95 !border-amber-400 !text-amber-200 !font-extrabold">${escapeMapHtml(p.label || 'Escouade des PJs')}</span>
+        `;
+        pBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          focusOnCoords(p.x, p.y, 2.0);
+        });
+        markersLayer.appendChild(pBtn);
+      }
+    }
+
+    function renderLiveMapPanel() {
+      const panel = document.getElementById('map-live-panel');
+      const gmBar = document.getElementById('map-live-gm-bar');
+      if (gmBar) gmBar.classList.toggle('hidden', !liveMapState.isGm);
+      if (!panel) return;
+
+      const hasContent = Boolean(liveMapState.partyPos || (liveMapState.markers && liveMapState.markers.length > 0) || liveMapState.isGm);
+      panel.classList.toggle('hidden', !hasContent);
+      if (!hasContent) return;
+
+      const partyHtml = liveMapState.partyPos
+        ? `
+          <div class="p-2.5 rounded-xl bg-amber-950/35 border border-amber-400/50 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[10px] uppercase tracking-wider font-imperial font-bold text-amber-300">🏯 Position de l'Escouade</div>
+              <div class="text-xs font-bold text-amber-100 truncate">${escapeMapHtml(liveMapState.partyPos.label)}</div>
+            </div>
+            <button type="button" id="btn-focus-party-live" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-black font-imperial font-bold text-[10px] cursor-pointer shrink-0">🎯 Voir</button>
+          </div>
+        `
+        : (liveMapState.isGm
+          ? '<div class="text-[11px] text-stone-400 italic">Cliquez sur « 🏯 Placer l\'Escouade » puis sur la carte pour positionner les PJs en direct.</div>'
+          : '');
+
+      const markersHtml = (liveMapState.markers || []).length > 0
+        ? liveMapState.markers.map((mk) => {
+            const meta = LIVE_MARKER_META[mk.type] || LIVE_MARKER_META.lieu;
+            return `
+              <div class="p-2 rounded-lg bg-black/45 border ${mk.revealed ? 'border-stone-800' : 'border-purple-500/45 border-dashed'} flex items-center justify-between gap-2">
+                <button type="button" data-focus-live-marker="${escapeMapHtml(mk.id)}" class="text-left flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+                  <span class="text-sm shrink-0">${meta.icon}</span>
+                  <div class="min-w-0">
+                    <div class="font-bold text-amber-100 truncate">${mk.revealed ? '' : '🔒 '}${escapeMapHtml(mk.label)}</div>
+                    ${mk.note ? `<div class="text-[10px] text-stone-400 truncate">${escapeMapHtml(mk.note)}</div>` : ''}
+                  </div>
+                </button>
+                ${liveMapState.isGm ? `
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" data-toggle-live-marker="${escapeMapHtml(mk.id)}" class="px-1.5 py-0.5 rounded bg-stone-900 hover:bg-stone-800 border border-stone-700 text-[10px] ${mk.revealed ? 'text-emerald-300' : 'text-purple-300'} cursor-pointer" title="${mk.revealed ? 'Masquer aux PJs' : 'Révéler aux PJs'}">${mk.revealed ? '👁️' : '🔒'}</button>
+                    <button type="button" data-delete-live-marker="${escapeMapHtml(mk.id)}" class="px-1.5 py-0.5 rounded bg-red-950/60 hover:bg-red-900 border border-red-700/50 text-red-200 text-[10px] cursor-pointer" title="Supprimer">✕</button>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')
+        : '<div class="text-[10px] text-stone-500 italic">Aucun marqueur de campagne actif.</div>';
+
+      panel.innerHTML = `
+        <div class="flex items-center justify-between border-b border-emerald-500/20 pb-1.5">
+          <span class="font-imperial font-bold text-emerald-300">📡 Carte Vivante (Temps Réel)</span>
+          <span class="text-[10px] font-mono text-stone-400">${liveMapState.markers.length} marqueur(s)</span>
+        </div>
+        ${partyHtml}
+        <div class="space-y-1.5 max-h-48 overflow-y-auto pr-0.5">${markersHtml}</div>
+      `;
+
+      document.getElementById('btn-focus-party-live')?.addEventListener('click', () => {
+        if (liveMapState.partyPos) focusOnCoords(liveMapState.partyPos.x, liveMapState.partyPos.y, 2.0);
+      });
+      panel.querySelectorAll('[data-focus-live-marker]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mk = liveMapState.markers.find((m) => m.id === btn.getAttribute('data-focus-live-marker'));
+          if (mk) focusOnCoords(mk.x, mk.y, 2.0);
+        });
+      });
+      panel.querySelectorAll('[data-toggle-live-marker]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mk = liveMapState.markers.find((m) => m.id === btn.getAttribute('data-toggle-live-marker'));
+          if (mk && window.L5RFirebase?.saveLiveMapMarker) {
+            window.L5RFirebase.saveLiveMapMarker({ ...mk, revealed: !mk.revealed }).catch(() => {});
+          }
+        });
+      });
+      panel.querySelectorAll('[data-delete-live-marker]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-delete-live-marker');
+          if (id && window.L5RFirebase?.deleteLiveMapMarker) {
+            window.L5RFirebase.deleteLiveMapMarker(id).catch(() => {});
+          }
+        });
+      });
+    }
+
+    function setGmMapMode(mode) {
+      liveMapState.gmMode = mode || 'nav';
+      const hint = document.getElementById('map-gm-mode-hint');
+      const form = document.getElementById('map-gm-marker-form');
+      document.querySelectorAll('[data-map-gm-mode]').forEach((b) => {
+        const active = b.getAttribute('data-map-gm-mode') === liveMapState.gmMode;
+        b.classList.toggle('bg-amber-600', active);
+        b.classList.toggle('text-black', active);
+        b.classList.toggle('bg-stone-900', !active);
+      });
+      if (hint) {
+        if (liveMapState.gmMode === 'party') {
+          hint.textContent = '👉 Cliquez n\'importe où sur la carte pour déplacer immédiatement le pion Escouade des PJs.';
+          hint.classList.remove('hidden');
+        } else if (liveMapState.gmMode === 'marker') {
+          hint.textContent = '👉 Remplissez le nom du marqueur ci-dessous puis cliquez sur la carte pour le poser.';
+          hint.classList.remove('hidden');
+        } else {
+          hint.classList.add('hidden');
+        }
+      }
+      if (form) form.classList.toggle('hidden', liveMapState.gmMode !== 'marker');
+      viewport.style.cursor = liveMapState.gmMode === 'nav' ? '' : 'crosshair';
+    }
+
+    document.querySelectorAll('[data-map-gm-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => setGmMapMode(btn.getAttribute('data-map-gm-mode')));
+    });
+
+    viewport.addEventListener('click', (e) => {
+      if (!liveMapState.isGm || liveMapState.gmMode === 'nav') return;
+      if (e.target.closest('.map-pin')) return;
+      const rect = transformLayer.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const xPct = Math.max(1, Math.min(99, ((e.clientX - rect.left) / rect.width) * 100));
+      const yPct = Math.max(1, Math.min(99, ((e.clientY - rect.top) / rect.height) * 100));
+
+      if (liveMapState.gmMode === 'party') {
+        window.L5RFirebase?.updatePartyMapPosition?.(xPct, yPct, 'Escouade des PJs')
+          .then(() => setGmMapMode('nav'))
+          .catch((err) => alert(err?.message || 'Impossible de déplacer l\'Escouade.'));
+      } else if (liveMapState.gmMode === 'marker') {
+        const labelInput = document.getElementById('map-gm-marker-label');
+        const noteInput = document.getElementById('map-gm-marker-note');
+        const typeSelect = document.getElementById('map-gm-marker-type');
+        const revealedCb = document.getElementById('map-gm-marker-revealed');
+        const label = String(labelInput?.value || '').trim();
+        if (!label) {
+          alert('Indiquez d\'abord un nom pour le marqueur dans le champ au-dessus de la carte.');
+          labelInput?.focus();
+          return;
+        }
+        window.L5RFirebase?.saveLiveMapMarker?.({
+          x: xPct,
+          y: yPct,
+          type: typeSelect?.value || 'lieu',
+          label,
+          note: noteInput?.value || '',
+          revealed: Boolean(revealedCb?.checked)
+        }).then(() => {
+          if (labelInput) labelInput.value = '';
+          if (noteInput) noteInput.value = '';
+          setGmMapMode('nav');
+        }).catch((err) => alert(err?.message || 'Impossible de poser le marqueur.'));
+      }
+    });
+
+    async function bindLiveMapSync() {
+      const fb = typeof window !== 'undefined' ? window.L5RFirebase : null;
+      const s = fb?.getState?.();
+      liveMapState.isGm = Boolean(s && s.isGm);
+      if (liveMapState.unsub) {
+        try { liveMapState.unsub(); } catch (_) {}
+        liveMapState.unsub = null;
+      }
+      if (!s || !s.user || (!s.isApproved && !s.isGm) || typeof fb?.subscribeLiveMap !== 'function') {
+        liveMapState.partyPos = null;
+        liveMapState.markers = [];
+        renderLiveOverlayPins();
+        renderLiveMapPanel();
+        return;
+      }
+      liveMapState.unsub = await fb.subscribeLiveMap((liveData) => {
+        liveMapState.partyPos = liveData?.partyPos || null;
+        liveMapState.markers = Array.isArray(liveData?.markers) ? liveData.markers : [];
+        renderLiveOverlayPins();
+        renderLiveMapPanel();
+      });
+      renderLiveMapPanel();
+    }
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('l5r-auth-changed', bindLiveMapSync);
+      bindLiveMapSync();
     }
 
     function renderDetailCard() {

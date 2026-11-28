@@ -6,6 +6,18 @@ Le format est inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ---
 
+## [1.44.0] — 2026-11-28
+
+### ✨ Ajouté
+- **Pack Next-Gen Live : Ambiance Sonore Synchronisée, Alertes Table Live, Carte Vivante & Bestiaire MJ Cloud (`database.rules.json`, `js/firebase-service.js`, `ecran-mj.html`, `js/gm-screen.js`, `table-live.html`, `js/table-live.js`, `carte.html`, `js/carte-rokugan.js`, `sw.js`, `tests/unit-tests.js`)** :
+  - **Ambiance Sonore & Bruitages 1-Clic MJ → PJs (`/campaign/ambience`)** : Diffusion en direct des ambiances Web Audio (*Pluie & Marais*, *Vent des Pics*, *Brasero / Maho*, *Tambour de Guerre*, volume et silence) et de 3 bruitages 1-clic (*🔔 Gong*, *⚔️ Lame*, *⚡ Tonnerre*) depuis l'Écran MJ vers *La Table Live* (réception opt-in `🔊 Audio Live` côté joueur).
+  - **Alertes « C'est à vous d'agir ! » & Notifications Table Live (`table-live.html`, `js/table-live.js`)** : Bannière dynamique animée et carillon discret lors du tour d'un PJ en escarmouche, à la réception d'un billet secret du MJ, lors d'une projection d'illustration ou d'un bruitage déclenché par le MJ (avec interrupteur `🔔 Alertes`).
+  - **Carte de Rokugan Vivante (`/campaign/liveMap`, `carte.html`, `js/carte-rokugan.js`)** : Pion doré **🏯 Escouade des PJs** déplaçable au clic par le MJ en temps réel + marqueurs de campagne (`📍 Lieu`, `💬 Rumeur`, `⚠️ Danger`, `⛺ Campement`) avec visibilité contrôlée par le MJ (`🔒 Secret` → `👁️ Révélé`, filtrés côté client pour les joueurs tant qu'ils ne sont pas révélés).
+  - **Bestiaire MJ Personnalisé dans le Cloud (`/gmPrivate/{uid}/customNpcs`)** : Enregistrement en 1 clic des PNJs et boss sur-mesure depuis le panneau de préparation d'escarmouche de l'Écran MJ, listés dans un groupe dédié *« ☁️ Mon Bestiaire Personnalisé MJ »* en tête du sélecteur de modèles PNJ.
+  - **Tests unitaires** : Ajout de la **Suite 24** (`normalizeAmbienceState`, `normalizeLiveMapState`, `normalizeCustomNpcPreset`) dans `tests/unit-tests.js`.
+
+---
+
 ## [1.43.0] — 2026-11-28
 
 ### ✨ Ajouté

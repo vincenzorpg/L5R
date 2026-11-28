@@ -88,6 +88,32 @@
           </div>
         </div>
 
+        <!-- BARRE MJ CARTE VIVANTE (VISIBLE UNIQUEMENT POUR LE MJ CONNECTÉ) -->
+        <div id="map-live-gm-bar" class="hidden p-2.5 rounded-xl bg-amber-950/25 border border-amber-500/45 space-y-2 text-[11px]">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-imperial font-bold text-amber-300">👑 Carte Vivante MJ (Temps Réel)</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-map-gm-mode="nav" class="px-2.5 py-1 rounded-lg bg-amber-600 text-black font-bold cursor-pointer transition">🧭 Navigation</button>
+              <button type="button" data-map-gm-mode="party" class="px-2.5 py-1 rounded-lg bg-stone-900 hover:bg-stone-800 border border-amber-500/40 text-amber-200 font-bold cursor-pointer transition">🏯 Placer l'Escouade</button>
+              <button type="button" data-map-gm-mode="marker" class="px-2.5 py-1 rounded-lg bg-stone-900 hover:bg-stone-800 border border-purple-500/45 text-purple-200 font-bold cursor-pointer transition">📌 Poser un Marqueur</button>
+            </div>
+          </div>
+          <div id="map-gm-mode-hint" class="hidden text-[10px] text-amber-200/90 italic"></div>
+          <div id="map-gm-marker-form" class="hidden grid grid-cols-1 sm:grid-cols-12 gap-1.5 pt-1 border-t border-amber-500/20">
+            <select id="map-gm-marker-type" class="sm:col-span-3 rounded bg-[#0d0b0b] border border-stone-700 px-2 py-1 text-amber-200">
+              <option value="lieu">📍 Lieu secret</option>
+              <option value="rumeur">💬 Rumeur</option>
+              <option value="danger">⚠️ Danger</option>
+              <option value="camp">⛺ Campement</option>
+            </select>
+            <input id="map-gm-marker-label" type="text" maxlength="80" placeholder="Nom du marqueur (puis cliquez sur la carte)..." class="sm:col-span-5 rounded bg-[#0d0b0b] border border-stone-700 px-2 py-1 text-stone-200 focus:outline-none focus:border-amber-400" />
+            <input id="map-gm-marker-note" type="text" maxlength="250" placeholder="Note / indice..." class="sm:col-span-4 rounded bg-[#0d0b0b] border border-stone-700 px-2 py-1 text-stone-200 focus:outline-none focus:border-amber-400" />
+            <label class="sm:col-span-12 flex items-center gap-1.5 text-[10px] text-emerald-300 cursor-pointer">
+              <input id="map-gm-marker-revealed" type="checkbox" class="accent-emerald-500" /> 👁️ Visible immédiatement par les PJs (sinon caché jusqu'à révélation MJ)
+            </label>
+          </div>
+        </div>
+
         <div id="map-viewport" class="relative w-full overflow-hidden rounded-xl border border-amber-600/40 bg-[#0d0907] shadow-2xl select-none cursor-grab active:cursor-grabbing">
           <div id="map-transform-layer" class="relative w-full aspect-square origin-center">
             <img
@@ -107,6 +133,9 @@
 
         <!-- FICHE DÉTAIL DU LIEU SÉLECTIONNÉ -->
         <div id="map-detail-card" class="card-clean rounded-2xl p-4 border-amber-500/40"></div>
+
+        <!-- PANNEAU CARTE VIVANTE (ESCOUADE + MARQUEURS LIVE) -->
+        <div id="map-live-panel" class="hidden card-clean rounded-2xl p-3.5 border-emerald-500/35 space-y-2.5 text-xs"></div>
 
         <!-- ONGLETS RÉPERTOIRE DES LIEUX / CHRONOLOGIE DES PJS -->
         <div class="card-clean rounded-2xl p-3.5 space-y-3">
@@ -142,7 +171,7 @@
   <footer class="py-6 text-center text-xs text-stone-600 border-t border-stone-900 bg-black/60 mt-10">
     <div>Campagne de la Chronique de Rokugan — Atlas Géographique &amp; Chemin des PJs</div>
     <div id="site-version-footer" class="mt-2 text-[10px] text-stone-500 font-mono flex items-center justify-center gap-2 no-print">
-      <span id="site-version-label">v1.43.0</span>
+      <span id="site-version-label">v1.44.0</span>
       <span>•</span>
       <a id="site-version-link" href="https://github.com/vincenzorpg/L5R/releases" target="_blank" rel="noopener noreferrer" class="hover:text-amber-300 transition underline decoration-stone-700 hover:decoration-amber-400">Releases GitHub ↗</a>
     </div>
