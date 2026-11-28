@@ -204,6 +204,73 @@ function renderHomeSections() {
   } catch (e) {}
 }
 
-window.addEventListener("DOMContentLoaded", renderHomeSections);
+let _homeNextSessionUnsub = null;
+
+function renderHomeNextSessionBanner(sess) {
+  const host = document.getElementById("home-next-session-banner");
+  if (!host) return;
+  if (!sess || !sess.active) {
+    host.classList.add("hidden");
+    host.innerHTML = "";
+    return;
+  }
+  const fb = window.L5RFirebase;
+  const auth = fb?.getState?.();
+  const countdown = typeof fb?.computeSessionCountdownLabel === "function"
+    ? fb.computeSessionCountdownLabel(sess.dateStr)
+    : "";
+  const rsvps = sess.rsvps && typeof sess.rsvps === "object" ? Object.values(sess.rsvps) : [];
+  const yesCount = rsvps.filter(r => r?.status === "yes").length;
+  const myRsvp = auth?.user ? rsvps.find(r => r && r.uid === auth.user.uid)?.status : null;
+  const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+  host.classList.remove("hidden");
+  host.innerHTML = `
+    <div class="card-clean rounded-2xl p-4 border-2 border-amber-400/65 bg-gradient-to-r from-amber-950/35 via-black/65 to-emerald-950/25 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2 py-0.5 rounded-full bg-amber-500 text-black font-imperial font-black text-[10px] uppercase">🗓️ Prochaine Session JDR</span>
+          ${countdown ? `<span class="px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/50 text-emerald-300 font-mono font-bold text-[10px]">${esc(countdown)}</span>` : ""}
+          <span class="text-[10px] text-emerald-300 font-mono font-bold">✅ ${yesCount} confirmé(s)</span>
+        </div>
+        <div class="font-imperial font-extrabold text-sm sm:text-base text-amber-200">${esc(sess.fullLabel)}</div>
+        ${sess.note ? `<div class="text-[11px] text-stone-300 italic">📝 ${esc(sess.note)}</div>` : ""}
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+        <button type="button" data-home-rsvp="yes" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-imperial font-bold cursor-pointer transition ${myRsvp === "yes" ? "bg-emerald-600 text-black border-emerald-400" : "bg-emerald-950/60 hover:bg-emerald-900 border-emerald-600/50 text-emerald-200"}">✅ Présent</button>
+        <button type="button" data-home-rsvp="late" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-imperial font-bold cursor-pointer transition ${myRsvp === "late" ? "bg-amber-500 text-black border-amber-300" : "bg-amber-950/60 hover:bg-amber-900 border-amber-500/50 text-amber-200"}">⏱️ Retard</button>
+        <button type="button" data-home-rsvp="no" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-imperial font-bold cursor-pointer transition ${myRsvp === "no" ? "bg-red-600 text-white border-red-400" : "bg-red-950/60 hover:bg-red-900 border-red-600/50 text-red-200"}">❌ Absent</button>
+        <a href="table-live.html" class="px-3 py-1.5 rounded-lg bg-purple-950/70 hover:bg-purple-900 border border-purple-500/50 text-purple-200 font-imperial font-bold text-[11px] transition">卓 Table Live</a>
+        <a href="sessions.html" class="px-2.5 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-300 font-imperial text-[11px] transition">暦 Doodle</a>
+      </div>
+    </div>
+  `;
+  host.querySelectorAll("[data-home-rsvp]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      fb?.setSessionRsvp?.(btn.getAttribute("data-home-rsvp")).catch(() => {});
+    });
+  });
+}
+
+async function bindHomeNextSession() {
+  const fb = window.L5RFirebase;
+  const auth = fb?.getState?.();
+  if (!fb || !auth?.user || (!auth.isApproved && !auth.isGm) || typeof fb.subscribeNextSession !== "function") {
+    if (typeof _homeNextSessionUnsub === "function") {
+      try { _homeNextSessionUnsub(); } catch (_) {}
+      _homeNextSessionUnsub = null;
+    }
+    renderHomeNextSessionBanner(null);
+    return;
+  }
+  if (_homeNextSessionUnsub) return;
+  _homeNextSessionUnsub = await fb.subscribeNextSession(renderHomeNextSessionBanner);
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  renderHomeSections();
+  bindHomeNextSession();
+});
 window.addEventListener("l5r-scenarios-updated", renderHomeSections);
 window.addEventListener("l5r-cloud-dojo-updated", renderHomeSections);
+window.addEventListener("l5r-auth-changed", bindHomeNextSession);

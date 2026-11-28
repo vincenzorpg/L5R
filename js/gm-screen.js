@@ -602,6 +602,12 @@
   let gmRosterUnsub = null;
   let gmPrivateUnsub = null;
   let gmDiceFeedUnsub = null;
+  let gmProjectionUnsub = null;
+  let gmWhispersUnsub = null;
+  let gmRewardsUnsub = null;
+  let gmAllWhispersCache = {};
+  let gmRewardsLogCache = [];
+  let gmActiveProjectionCache = null;
   let gmCloudSyncBound = false;
   let gmSkirmishPushTimer = null;
   let gmPrivatePushTimer = null;
@@ -711,13 +717,168 @@
     }).join('');
   }
 
+  function renderGmProjectionStatus() {
+    const statusEl = document.getElementById('gm-proj-status');
+    if (!statusEl) return;
+    if (!isGmCloudReady()) {
+      statusEl.textContent = 'Connexion MJ requise';
+      statusEl.className = 'text-[10px] font-mono text-stone-500';
+      return;
+    }
+    if (gmActiveProjectionCache && gmActiveProjectionCache.active) {
+      statusEl.textContent = `🔴 En direct : ${String(gmActiveProjectionCache.title || 'Projection').slice(0, 22)}`;
+      statusEl.className = 'text-[10px] font-mono text-emerald-300 font-bold';
+    } else {
+      statusEl.textContent = 'Prêt (Table Live)';
+      statusEl.className = 'text-[10px] font-mono text-amber-300';
+    }
+  }
+
+  function renderGmWhisperTargetsAndThread() {
+    const sel = document.getElementById('gm-whisper-target');
+    const threadEl = document.getElementById('gm-whisper-thread');
+    if (!sel || !threadEl) return;
+
+    const fb = window.L5RFirebase;
+    const auth = fb?.getState?.();
+    const membersObj = auth?.campaignMembers || {};
+    const approved = Object.values(membersObj).filter((m) => m && m.uid && m.status === 'approved');
+    const prevVal = sel.value;
+
+    sel.innerHTML = '<option value="">— Choisir un joueur approuvé —</option>' + approved.map((m) => {
+      const count = Array.isArray(gmAllWhispersCache[m.uid]) ? gmAllWhispersCache[m.uid].length : 0;
+      return `<option value="${escapeHtml(m.uid)}">${escapeHtml(m.displayName || m.email || m.uid)}${count ? ` (${count})` : ''}</option>`;
+    }).join('');
+
+    if (prevVal && approved.some((m) => m.uid === prevVal)) {
+      sel.value = prevVal;
+    } else if (approved.length > 0 && !prevVal) {
+      sel.value = approved[0].uid;
+    }
+
+    const activeUid = sel.value;
+    if (!isGmCloudReady()) {
+      threadEl.innerHTML = '<span class="italic text-stone-500">Connectez-vous en MJ pour chuchoter avec vos joueurs sur La Table Live.</span>';
+      return;
+    }
+    if (!activeUid) {
+      threadEl.innerHTML = '<span class="italic text-stone-500">Aucun joueur approuvé sélectionné.</span>';
+      return;
+    }
+    const msgs = Array.isArray(gmAllWhispersCache[activeUid]) ? gmAllWhispersCache[activeUid] : [];
+    if (msgs.length === 0) {
+      threadEl.innerHTML = '<span class="italic text-stone-500">Aucun billet secret échangé avec ce joueur.</span>';
+      return;
+    }
+    threadEl.innerHTML = msgs.slice(-15).map((m) => `
+      <div class="p-1.5 rounded ${m.senderIsGm ? 'bg-purple-950/50 border border-purple-500/35 text-purple-100' : 'bg-amber-950/40 border border-amber-500/35 text-amber-100'}">
+        <div class="font-bold text-[9px] opacity-80">${m.senderIsGm ? '👑 MJ' : escapeHtml(m.senderName || 'PJ')}</div>
+        <div>${escapeHtml(m.text)}</div>
+      </div>
+    `).join('');
+    threadEl.scrollTop = threadEl.scrollHeight;
+  }
+
+  function renderGmRewardsUi() {
+    const sel = document.getElementById('gm-reward-target');
+    if (sel) {
+      const prev = sel.value || 'all';
+      sel.innerHTML = '<option value="all">🏯 Toute l\'escouade (' + state.pcs.length + ' PJ)</option>' +
+        state.pcs.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}${p.isCloudSynced ? ' ☁️' : ''}</option>`).join('');
+      if (prev === 'all' || state.pcs.some((p) => p.id === prev)) sel.value = prev;
+    }
+    const histEl = document.getElementById('gm-rewards-history');
+    if (histEl) {
+      const list = Array.isArray(gmRewardsLogCache) ? gmRewardsLogCache.slice(0, 6) : [];
+      if (list.length === 0) {
+        histEl.innerHTML = '';
+      } else {
+        histEl.innerHTML = list.map((rw) => {
+          const parts = [];
+          if (rw.xp) parts.push(`${rw.xp > 0 ? '+' : ''}${rw.xp} XP`);
+          if (rw.honor) parts.push(`${rw.honor > 0 ? '+' : ''}${rw.honor} Hon.`);
+          if (rw.glory) parts.push(`${rw.glory > 0 ? '+' : ''}${rw.glory} Glo.`);
+          if (rw.status) parts.push(`${rw.status > 0 ? '+' : ''}${rw.status} Stat.`);
+          return `
+            <div class="flex items-center justify-between gap-2 px-2 py-1 rounded bg-black/40 border border-emerald-900/50">
+              <span class="truncate"><b class="text-emerald-300">${escapeHtml(parts.join(' • ') || 'Récompense')}</b> — ${escapeHtml(rw.reason || '')}</span>
+              <span class="text-[9px] text-stone-500 shrink-0">${escapeHtml((rw.targets || []).join(', ').slice(0, 32))}</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+  }
+
+  async function grantSessionRewardFromUi() {
+    const targetVal = document.getElementById('gm-reward-target')?.value || 'all';
+    const xp = parseInt(document.getElementById('gm-reward-xp')?.value, 10) || 0;
+    const honor = parseFloat(document.getElementById('gm-reward-honor')?.value) || 0;
+    const glory = parseFloat(document.getElementById('gm-reward-glory')?.value) || 0;
+    const status = parseFloat(document.getElementById('gm-reward-status')?.value) || 0;
+    const reason = String(document.getElementById('gm-reward-reason')?.value || 'Récompense de séance').trim();
+    const feedback = document.getElementById('gm-reward-feedback');
+
+    const targets = targetVal === 'all' ? [...state.pcs] : state.pcs.filter((p) => p.id === targetVal);
+    if (targets.length === 0) {
+      if (feedback) feedback.textContent = 'Ajoutez au moins un PJ à la table.';
+      return;
+    }
+
+    targets.forEach((pc) => {
+      if (honor) pc.honor = clampRankTen((pc.honor || 0) + honor);
+      if (glory) pc.glory = clampRankTen((pc.glory || 0) + glory);
+      if (status) pc.status = clampRankTen((pc.status || 0) + status);
+      if (xp) pc.xpBonusGranted = (parseInt(pc.xpBonusGranted, 10) || 0) + xp;
+    });
+    saveState();
+    renderPcs();
+    renderHonorPanel();
+
+    const cloudTargets = targets.filter((p) => p.cloudRosterId);
+    if (isGmCloudReady() && typeof window.L5RFirebase?.distributeCampaignReward === 'function') {
+      try {
+        await window.L5RFirebase.distributeCampaignReward({ xp, honor, glory, status, reason }, cloudTargets);
+        if (feedback) {
+          feedback.textContent = `✅ Attribué (${targets.length} PJ${cloudTargets.length ? `, ${cloudTargets.length} Cloud ☁️` : ''}) !`;
+          setTimeout(() => { feedback.textContent = ''; }, 4000);
+        }
+      } catch (err) {
+        if (feedback) feedback.textContent = err?.message || 'Erreur Cloud.';
+      }
+    } else if (feedback) {
+      feedback.textContent = `✅ Appliqué en local (${targets.length} PJ).`;
+      setTimeout(() => { feedback.textContent = ''; }, 3500);
+    }
+  }
+
+  async function projectToTableLive(title, src, caption = '') {
+    if (!isGmCloudReady() || typeof window.L5RFirebase?.publishProjection !== 'function') {
+      alert('Connectez-vous avec votre compte Maître du Jeu pour projeter sur La Table Live.');
+      return;
+    }
+    try {
+      await window.L5RFirebase.publishProjection({ title, src, caption });
+      const statusEl = document.getElementById('gm-proj-status');
+      if (statusEl) statusEl.textContent = `🔴 Projeté : ${String(title || '').slice(0, 22)}`;
+    } catch (err) {
+      alert(err?.message || 'Erreur lors de la projection.');
+    }
+  }
+
   async function bindGmCloudSync() {
     updateGmCloudBadges();
+    renderGmProjectionStatus();
+    renderGmWhisperTargetsAndThread();
+    renderGmRewardsUi();
     const fb = typeof window !== 'undefined' ? window.L5RFirebase : null;
     if (!fb || !isGmCloudReady()) {
       if (typeof gmRosterUnsub === 'function') { try { gmRosterUnsub(); } catch (_) {} gmRosterUnsub = null; }
       if (typeof gmPrivateUnsub === 'function') { try { gmPrivateUnsub(); } catch (_) {} gmPrivateUnsub = null; }
       if (typeof gmDiceFeedUnsub === 'function') { try { gmDiceFeedUnsub(); } catch (_) {} gmDiceFeedUnsub = null; }
+      if (typeof gmProjectionUnsub === 'function') { try { gmProjectionUnsub(); } catch (_) {} gmProjectionUnsub = null; }
+      if (typeof gmWhispersUnsub === 'function') { try { gmWhispersUnsub(); } catch (_) {} gmWhispersUnsub = null; }
+      if (typeof gmRewardsUnsub === 'function') { try { gmRewardsUnsub(); } catch (_) {} gmRewardsUnsub = null; }
       document.getElementById('gm-live-dice-feed-wrap')?.classList.add('hidden');
       gmCloudSyncBound = false;
       return;
@@ -729,6 +890,24 @@
       gmDiceFeedUnsub = await fb.subscribeDiceFeed((feedList) => {
         renderGmLiveDiceFeed(feedList);
       }, 15);
+    }
+    if (typeof fb.subscribeProjection === 'function') {
+      gmProjectionUnsub = await fb.subscribeProjection((proj) => {
+        gmActiveProjectionCache = proj;
+        renderGmProjectionStatus();
+      });
+    }
+    if (typeof fb.subscribeAllWhispers === 'function') {
+      gmWhispersUnsub = await fb.subscribeAllWhispers((allMap) => {
+        gmAllWhispersCache = allMap || {};
+        renderGmWhisperTargetsAndThread();
+      });
+    }
+    if (typeof fb.subscribeRewardsLog === 'function') {
+      gmRewardsUnsub = await fb.subscribeRewardsLog((list) => {
+        gmRewardsLogCache = list || [];
+        renderGmRewardsUi();
+      }, 10);
     }
 
     if (typeof fb.subscribeCampaignRoster === 'function') {
@@ -2421,9 +2600,14 @@
                       <div class="flex-1 space-y-1.5">
                         <div class="font-imperial font-bold text-xs text-amber-200">${escapeHtml(scene.illustration.title)}</div>
                         <p class="text-[10px] text-stone-400">Illustration sans spoiler prête à être affichée en plein écran aux joueurs.</p>
-                        <button type="button" data-action="scenario-show-image" data-img-src="${escapeHtml(scene.illustration.src)}" data-img-title="${escapeHtml(scene.illustration.title)}" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-black font-imperial font-bold text-[11px] cursor-pointer transition shadow">
-                          🖼️ Montrer aux PJs (Plein écran)
-                        </button>
+                        <div class="flex flex-wrap gap-2">
+                          <button type="button" data-action="scenario-show-image" data-img-src="${escapeHtml(scene.illustration.src)}" data-img-title="${escapeHtml(scene.illustration.title)}" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-black font-imperial font-bold text-[11px] cursor-pointer transition shadow">
+                            🖼️ Plein écran
+                          </button>
+                          <button type="button" data-action="scenario-project-image" data-img-src="${escapeHtml(scene.illustration.src)}" data-img-title="${escapeHtml(scene.illustration.title)}" class="px-3 py-1.5 rounded-lg bg-purple-900/80 hover:bg-purple-800 border border-purple-400/50 text-purple-100 font-imperial font-bold text-[11px] cursor-pointer transition shadow">
+                            📡 Projeter Table Live
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ` : ''}
@@ -2543,6 +2727,7 @@
     renderRulesPanel();
     renderDuel();
     renderHonorPanel();
+    renderGmRewardsUi();
     renderDicePanel();
     updateMagicAndFearCalculators();
     updateQuickTnCalculator();
@@ -3041,6 +3226,40 @@
       saveState();
       scheduleGmPrivateSync();
     });
+    document.getElementById('gm-reward-grant-btn')?.addEventListener('click', grantSessionRewardFromUi);
+    document.getElementById('gm-proj-send-btn')?.addEventListener('click', () => {
+      const title = document.getElementById('gm-proj-title')?.value || 'Indice de Scène';
+      const src = document.getElementById('gm-proj-src')?.value || '';
+      const caption = document.getElementById('gm-proj-caption')?.value || '';
+      projectToTableLive(title, src, caption);
+    });
+    document.getElementById('gm-proj-stop-btn')?.addEventListener('click', async () => {
+      if (!isGmCloudReady()) return;
+      await window.L5RFirebase?.clearProjection?.().catch(() => {});
+    });
+    document.getElementById('gm-lightbox-project-btn')?.addEventListener('click', () => {
+      const img = document.getElementById('gm-lightbox-img');
+      const title = document.getElementById('gm-lightbox-title')?.textContent || 'Illustration';
+      if (img) projectToTableLive(title, img.getAttribute('src') || '', '');
+    });
+    document.getElementById('gm-whisper-target')?.addEventListener('change', renderGmWhisperTargetsAndThread);
+    const sendGmWhisper = async () => {
+      const targetUid = document.getElementById('gm-whisper-target')?.value;
+      const inputEl = document.getElementById('gm-whisper-input');
+      const txt = String(inputEl?.value || '').trim();
+      if (!targetUid || !txt) return;
+      try {
+        await window.L5RFirebase?.sendWhisper?.(targetUid, txt);
+        if (inputEl) inputEl.value = '';
+      } catch (err) {
+        alert(err?.message || 'Impossible d\'envoyer le billet secret.');
+      }
+    };
+    document.getElementById('gm-whisper-send-btn')?.addEventListener('click', sendGmWhisper);
+    document.getElementById('gm-whisper-input')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); sendGmWhisper(); }
+    });
+
     document.getElementById('gm-clear-live-dice-btn')?.addEventListener('click', async () => {
       if (!confirm('Vider le fil de dés partagé de la Table Live ?')) return;
       try {
@@ -3211,6 +3430,8 @@
           if (title) title.textContent = btn.getAttribute('data-img-title') || '';
           modal.classList.remove('hidden');
         }
+      } else if (action === 'scenario-project-image') {
+        projectToTableLive(btn.getAttribute('data-img-title') || 'Illustration', btn.getAttribute('data-img-src') || '', '');
       } else if (action === 'clear-combat-log') {
         state.combatLog = [];
         saveState();

@@ -15,10 +15,10 @@
   <link rel="stylesheet" href="css/main.css">
 
   <!-- DONNÉES & MOTEUR JS -->
-  <script src="js/navbar.js?v=6" defer></script>
+  <script src="js/navbar.js?v=7" defer></script>
   <script src="data/gm-rules-data.js?v=3" defer></script>
   <script src="data/gm-scenarios-data.js?v=3" defer></script>
-  <script src="js/gm-screen.js?v=5" defer></script>
+  <script src="js/gm-screen.js?v=6" defer></script>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-amber-700 selection:text-white">
 
@@ -412,10 +412,47 @@
         <div data-gm-panel="honor" class="hidden space-y-4 text-xs">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h3 class="font-imperial font-bold text-sm text-amber-300">⚖️ Gestion de l'Honneur, Gloire, Statut &amp; Souillure</h3>
-              <p class="text-[11px] text-stone-400">Ajustez les jauges sociales de vos PJs en direct et consultez le barème officiel L5R 4e (Table 2.3).</p>
+              <h3 class="font-imperial font-bold text-sm text-amber-300">⚖️ Honneur, Gloire, Statut &amp; Récompenses XP</h3>
+              <p class="text-[11px] text-stone-400">Ajustez les jauges sociales, distribuez les XP de fin de séance en 1 clic et consultez la Table 2.3.</p>
             </div>
             <a href="aides/bushido-honneur.html" class="text-[11px] text-amber-400 hover:underline shrink-0">Guide Bushido ↗</a>
+          </div>
+
+          <!-- DISTRIBUTION DE RÉCOMPENSES DE FIN DE SÉANCE (1 CLIC) -->
+          <div id="gm-rewards-card" class="p-3.5 rounded-xl bg-emerald-950/15 border border-emerald-500/35 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <b class="font-imperial text-emerald-300 text-xs">🎁 Distribution XP &amp; Récompenses de Séance (1 Clic)</b>
+              <span id="gm-reward-feedback" class="text-[11px] text-emerald-300 font-bold"></span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-[11px]">
+              <label class="col-span-2 block">
+                <span class="text-stone-400 text-[10px]">Destinataire</span>
+                <select id="gm-reward-target" class="w-full mt-0.5 rounded bg-[#0d0b0b] border border-stone-700 px-2 py-1.5 text-amber-200"></select>
+              </label>
+              <label class="block">
+                <span class="text-stone-400 text-[10px]">+ XP</span>
+                <input id="gm-reward-xp" type="number" step="1" value="4" class="w-full mt-0.5 text-center rounded bg-[#0d0b0b] border border-emerald-600/50 py-1.5 font-mono font-bold text-emerald-300" />
+              </label>
+              <label class="block">
+                <span class="text-stone-400 text-[10px]">+ Honneur</span>
+                <input id="gm-reward-honor" type="number" step="0.1" value="0" class="w-full mt-0.5 text-center rounded bg-[#0d0b0b] border border-stone-700 py-1.5 font-mono text-amber-200" />
+              </label>
+              <label class="block">
+                <span class="text-stone-400 text-[10px]">+ Gloire</span>
+                <input id="gm-reward-glory" type="number" step="0.1" value="0.2" class="w-full mt-0.5 text-center rounded bg-[#0d0b0b] border border-stone-700 py-1.5 font-mono text-sky-200" />
+              </label>
+              <label class="block">
+                <span class="text-stone-400 text-[10px]">+ Statut</span>
+                <input id="gm-reward-status" type="number" step="0.1" value="0" class="w-full mt-0.5 text-center rounded bg-[#0d0b0b] border border-stone-700 py-1.5 font-mono text-purple-200" />
+              </label>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="gm-reward-reason" type="text" maxlength="120" placeholder="Motif (ex: Fin Acte 11 — Village de Yanagi Mura)" class="flex-1 rounded-lg bg-[#0d0b0b] border border-stone-700 px-3 py-1.5 text-xs text-stone-200 focus:outline-none focus:border-emerald-400" />
+              <button type="button" id="gm-reward-grant-btn" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-black font-imperial font-extrabold text-xs cursor-pointer transition shadow shrink-0">
+                🎁 Attribuer la récompense
+              </button>
+            </div>
+            <div id="gm-rewards-history" class="space-y-1 max-h-28 overflow-y-auto text-[10px] text-stone-300"></div>
           </div>
 
           <div id="gm-honor-list" class="space-y-2.5"></div>
@@ -703,6 +740,47 @@
           </div>
         </section>
 
+        <!-- 6. PROJECTION HANDOUTS & BILLETS SECRETS MJ ↔ PJs (FIREBASE LIVE) -->
+        <section id="gm-live-comm-card" class="card-clean rounded-xl p-4 space-y-3 border-purple-500/35">
+          <div class="flex items-center justify-between border-b border-purple-500/25 pb-1.5">
+            <h2 class="font-imperial font-bold text-sm text-purple-300">📡 Projection &amp; Billets Secrets</h2>
+            <span id="gm-proj-status" class="text-[10px] font-mono text-stone-400">Hors ligne</span>
+          </div>
+
+          <!-- Projection express vers La Table Live -->
+          <div class="space-y-1.5 text-[11px]">
+            <div class="text-[10px] uppercase tracking-wider font-imperial font-bold text-amber-300">🖼️ Projeter sur La Table Live</div>
+            <input id="gm-proj-title" type="text" maxlength="100" placeholder="Titre (ex: Lettre scellée du Scorpion)" class="w-full rounded bg-[#0d0b0b] border border-stone-700 px-2.5 py-1 text-stone-200 focus:outline-none focus:border-amber-400" />
+            <input id="gm-proj-src" type="text" maxlength="500" placeholder="Chemin ou URL d'image (optionnel)" class="w-full rounded bg-[#0d0b0b] border border-stone-700 px-2.5 py-1 text-stone-300 font-mono text-[10px] focus:outline-none focus:border-amber-400" />
+            <textarea id="gm-proj-caption" rows="2" maxlength="400" placeholder="Texte ou indice révélé à tous les joueurs..." class="w-full rounded bg-[#0d0b0b] border border-stone-700 px-2.5 py-1 text-stone-200 focus:outline-none focus:border-amber-400"></textarea>
+            <div class="flex gap-1.5">
+              <button type="button" id="gm-proj-send-btn" class="flex-1 px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-black font-imperial font-bold text-[11px] cursor-pointer transition">
+                📡 Projeter aux PJs
+              </button>
+              <button type="button" id="gm-proj-stop-btn" class="px-2.5 py-1.5 rounded-lg bg-red-950/60 hover:bg-red-900 border border-red-600/50 text-red-200 font-imperial font-bold text-[11px] cursor-pointer transition">
+                ⏹️ Arrêter
+              </button>
+            </div>
+          </div>
+
+          <!-- Billets Secrets (Chuchotements MJ ↔ PJ) -->
+          <div class="pt-2 border-t border-stone-800 space-y-1.5 text-[11px]">
+            <div class="text-[10px] uppercase tracking-wider font-imperial font-bold text-purple-300">✉️ Billets Secrets (MJ ↔ PJ)</div>
+            <select id="gm-whisper-target" class="w-full rounded bg-[#0d0b0b] border border-purple-500/40 px-2 py-1 text-purple-200">
+              <option value="">— Choisir un joueur approuvé —</option>
+            </select>
+            <div id="gm-whisper-thread" class="p-2 rounded-lg bg-black/50 border border-stone-800 max-h-36 overflow-y-auto space-y-1 text-[10px] text-stone-400">
+              Sélectionnez un joueur connecté pour lui glisser un billet secret.
+            </div>
+            <div class="flex gap-1.5 min-w-0">
+              <input id="gm-whisper-input" type="text" maxlength="500" placeholder="Chuchoter un secret, une vision, un indice..." class="flex-1 min-w-0 rounded bg-[#0d0b0b] border border-stone-700 px-2.5 py-1 text-stone-200 focus:outline-none focus:border-purple-400" />
+              <button type="button" id="gm-whisper-send-btn" class="px-3 py-1 rounded-lg bg-purple-700 hover:bg-purple-600 text-white font-imperial font-bold text-[11px] cursor-pointer transition shrink-0">
+                ✉️
+              </button>
+            </div>
+          </div>
+        </section>
+
       </aside>
     </div>
 
@@ -710,9 +788,14 @@
 
   <!-- MODALE PROJECTION ILLUSTRATION AUX PJS (SANS SPOILER) -->
   <div id="gm-lightbox-modal" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-sm flex flex-col items-center justify-center p-4">
-    <button id="gm-lightbox-close" type="button" class="absolute top-4 right-4 px-3.5 py-2 rounded-lg bg-stone-900 hover:bg-stone-800 border border-amber-500/40 text-amber-200 font-imperial text-xs cursor-pointer transition">
-      ✕ Fermer (Échap)
-    </button>
+    <div class="absolute top-4 right-4 flex items-center gap-2">
+      <button id="gm-lightbox-project-btn" type="button" class="px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-black font-imperial font-extrabold text-xs cursor-pointer transition shadow">
+        📡 Projeter sur La Table Live
+      </button>
+      <button id="gm-lightbox-close" type="button" class="px-3.5 py-2 rounded-lg bg-stone-900 hover:bg-stone-800 border border-amber-500/40 text-amber-200 font-imperial text-xs cursor-pointer transition">
+        ✕ Fermer (Échap)
+      </button>
+    </div>
     <img id="gm-lightbox-img" src="" alt="" class="max-h-[82vh] max-w-[92vw] object-contain rounded-xl border border-amber-500/40 shadow-2xl" />
     <p id="gm-lightbox-title" class="mt-3 font-imperial text-sm md:text-base text-amber-200 tracking-wide text-center"></p>
   </div>
@@ -721,7 +804,7 @@
   <footer class="py-6 text-center text-xs text-stone-600 border-t border-stone-900 bg-black/80 mt-8">
     <div>Légende des Cinq Anneaux (4e Édition) — Écran du Maître du Jeu • Les Chroniques de Rokugan</div>
     <div id="site-version-footer" class="mt-2 text-[10px] text-stone-500 font-mono flex items-center justify-center gap-2 no-print">
-      <span id="site-version-label">v1.41.1</span>
+      <span id="site-version-label">v1.42.0</span>
       <span>•</span>
       <a id="site-version-link" href="https://github.com/vincenzorpg/L5R/releases" target="_blank" rel="noopener noreferrer" class="hover:text-amber-300 transition underline decoration-stone-700 hover:decoration-amber-400">Releases GitHub ↗</a>
     </div>

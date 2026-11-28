@@ -11,8 +11,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="css/main.css?v=13">
 
-  <script src="js/navbar.js?v=5" defer></script>
-  <script src="js/sessions.js?v=3" defer></script>
+  <script src="js/navbar.js?v=7" defer></script>
+  <script src="js/sessions.js?v=4" defer></script>
 </head>
 <body class="min-h-screen flex flex-col justify-between">
 
@@ -59,6 +59,9 @@
         </button>
       </div>
     </section>
+
+    <!-- BANNIÈRE PROCHAINE SESSION VALIDÉE PAR LE MJ -->
+    <section id="doodle-next-session-banner" class="hidden card-clean rounded-2xl p-4 border-2 border-amber-400/70 bg-gradient-to-r from-amber-950/35 via-black/60 to-emerald-950/25 space-y-2.5 text-xs"></section>
 
     <!-- BANNIÈRE IMPORT URL (?vote= ou ?poll=) -->
     <section id="doodle-url-import-banner" class="hidden card-clean rounded-2xl p-4 border-2 border-emerald-500/60 bg-emerald-950/30 flex flex-wrap items-center justify-between gap-3">
@@ -230,7 +233,7 @@
   <footer class="py-6 text-center text-xs text-stone-600 border-t border-stone-900 bg-black/60 mt-10">
     <div>Campagne de la Chronique de Rokugan — Planificateur de Sessions JDR (Janv–Mars 2027)</div>
     <div id="site-version-footer" class="mt-2 text-[10px] text-stone-500 font-mono flex items-center justify-center gap-2 no-print">
-      <span id="site-version-label">v1.41.1</span>
+      <span id="site-version-label">v1.42.0</span>
       <span>•</span>
       <a id="site-version-link" href="https://github.com/vincenzorpg/L5R/releases" target="_blank" rel="noopener noreferrer" class="hover:text-amber-300 transition underline decoration-stone-700 hover:decoration-amber-400">Releases GitHub ↗</a>
     </div>

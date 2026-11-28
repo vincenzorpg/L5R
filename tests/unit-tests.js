@@ -1586,6 +1586,77 @@
   });
 
   // ===========================================================================
+  // 22. PACK IMMERSION LIVE — PROJECTION, BILLETS SECRETS, SESSION, XP & COFFRE
+  // ===========================================================================
+  describe("22. Pack Immersion Live — Projection, Billets Secrets, Session, XP & Coffre", function () {
+    it("Projection MJ, Billets Secrets et Prochaine Session (compte à rebours) sont formatés et triés", function () {
+      const proj = firebaseSvc.buildProjectionPayload(
+        { title: "Lettre Scellée", src: "assets/images/campagne/test.jpg", caption: "Sceau du Scorpion" },
+        { displayName: "Vincent MJ" }
+      );
+      assertEqual(proj.active, true);
+      assertEqual(proj.title, "Lettre Scellée");
+      assertEqual(proj.projectedBy, "Vincent MJ");
+
+      const w1 = firebaseSvc.buildWhisperMessage("Tu entends un murmure...", { uid: "gm1", displayName: "MJ", isGm: true }, "uid_p1");
+      assertEqual(w1.senderIsGm, true);
+      assertEqual(w1.targetUid, "uid_p1");
+
+      const thread = firebaseSvc.formatWhisperThread({
+        m2: { senderName: "Akira", text: "Je reste silencieux", createdAt: "2026-11-28T20:05:00.000Z" },
+        m1: { senderName: "MJ", senderIsGm: true, text: "Un regard te fixe", createdAt: "2026-11-28T20:01:00.000Z" }
+      });
+      assertEqual(thread.length, 2);
+      assertEqual(thread[0].id, "m1", "Tri chronologique ascendant pour la lecture du fil privé");
+
+      const sess = firebaseSvc.buildNextSessionPayload(
+        { id: "2027-01-16:soir", dateStr: "2027-01-16", period: "soir", fullLabel: "Samedi 16 janvier 2027 — Soir (~20h)" },
+        { displayName: "MJ" },
+        "Rendez-vous 20h sur Discord"
+      );
+      assertEqual(sess.active, true);
+      assertEqual(sess.slotId, "2027-01-16:soir");
+      assertEqual(firebaseSvc.computeSessionCountdownLabel("2027-01-16", new Date(2027, 0, 16)), "Aujourd'hui !");
+      assertEqual(firebaseSvc.computeSessionCountdownLabel("2027-01-16", new Date(2027, 0, 15)), "Demain !");
+      assertEqual(firebaseSvc.computeSessionCountdownLabel("2027-01-16", new Date(2027, 0, 10)), "Dans 6 jours (J-6)");
+    });
+
+    it("Récompenses XP, Carnet d'Indices et Coffre d'Escouade calculent et normalisent sans perte", function () {
+      const rw = firebaseSvc.buildRewardLogEntry({ reason: "Acte 11", xp: 4, honor: 0.3, glory: 0.5, targets: ["Akira", "Okado"] }, { displayName: "MJ" });
+      assertEqual(rw.xp, 4);
+      assertEqual(rw.glory, 0.5);
+      assertEqual(rw.targets.length, 2);
+
+      const rewarded = firebaseSvc.applyXpRewardToCharacter({ name: "Akira", baseXp: 40, honor: 4.5, glory: 1.2 }, { xp: 5, honor: 0.4, glory: 0.3 });
+      assertEqual(rewarded.baseXp, 45);
+      assertEqual(rewarded.honor, 4.9);
+      assertEqual(rewarded.glory, 1.5);
+
+      const clues = firebaseSvc.formatCluesList({
+        c1: { title: "Bague brisée", category: "indice", content: "Trouvée au temple", createdAt: "2026-11-28T19:00:00.000Z" },
+        c2: { title: "Magistrat Doji", category: "faveur", content: "Dette d'honneur", createdAt: "2026-11-28T20:00:00.000Z" },
+        c3: { title: "Catégorie invalide", category: "autre", content: "", createdAt: "2026-11-28T18:00:00.000Z" }
+      });
+      assertEqual(clues.length, 3);
+      assertEqual(clues[0].title, "Magistrat Doji", "Plus récent en premier");
+      assertEqual(clues[2].category, "indice", "Catégorie inconnue repliée sur indice");
+
+      const chest = firebaseSvc.normalizePartyChest({
+        koku: 12, bu: 3, zeni: -5,
+        items: {
+          i2: { name: "Doigt de Jade", qty: 4, holder: "Hirohito" },
+          i1: { name: "Charte de Voyage", qty: 1, holder: "Coffre" }
+        }
+      });
+      assertEqual(chest.koku, 12);
+      assertEqual(chest.bu, 3);
+      assertEqual(chest.zeni, 0, "Zeni négatif borné à 0");
+      assertEqual(chest.items.length, 2);
+      assertEqual(chest.items[0].name, "Charte de Voyage", "Tri alphabétique des objets du coffre");
+    });
+  });
+
+  // ===========================================================================
   // RAPPORT D'EXÉCUTION (NODE.JS & NAVIGATEUR)
   // ===========================================================================
   const totalPassed = suites.reduce((acc, s) => acc + s.passed, 0);

@@ -500,6 +500,152 @@
   }
 
   // ===========================================================================
+  // 1B. FONCTIONS PURES PACK IMMERSION LIVE (PROJECTION, WHISPERS, SESSION, XP, INDICES & COFFRE)
+  // ===========================================================================
+  function buildProjectionPayload(input, gmUser = {}) {
+    const p = input && typeof input === 'object' ? input : {};
+    return stripUndefinedDeep({
+      active: p.active !== undefined ? Boolean(p.active) : true,
+      title: String(p.title || 'Illustration de Scène').trim().slice(0, 120),
+      src: String(p.src || '').trim().slice(0, 600),
+      caption: String(p.caption || '').trim().slice(0, 500),
+      projectedBy: String(gmUser.displayName || gmUser.email || 'Maître du Jeu').trim().slice(0, 60),
+      projectedAt: p.projectedAt || new Date().toISOString()
+    });
+  }
+
+  function buildWhisperMessage(text, senderContext = {}, targetUid = '') {
+    const cleanText = String(text || '').trim().slice(0, 600);
+    const s = senderContext && typeof senderContext === 'object' ? senderContext : {};
+    return stripUndefinedDeep({
+      senderUid: String(s.uid || ''),
+      senderName: String(s.displayName || (s.isGm ? 'Maître du Jeu' : 'Samouraï')).trim().slice(0, 48),
+      senderIsGm: Boolean(s.isGm),
+      targetUid: String(targetUid || s.uid || ''),
+      text: cleanText,
+      createdAt: new Date().toISOString()
+    });
+  }
+
+  function formatWhisperThread(threadMap, limit = 40) {
+    if (!threadMap || typeof threadMap !== 'object') return [];
+    const maxItems = Math.max(1, parseInt(limit, 10) || 40);
+    return Object.keys(threadMap)
+      .map((id) => {
+        const m = threadMap[id];
+        if (!m || typeof m !== 'object' || !m.text) return null;
+        return { id, ...m };
+      })
+      .filter(Boolean)
+      .sort((a, b) => (Date.parse(a.createdAt || '') || 0) - (Date.parse(b.createdAt || '') || 0))
+      .slice(-maxItems);
+  }
+
+  function buildNextSessionPayload(slotInfo, gmUser = {}, note = '') {
+    const s = slotInfo && typeof slotInfo === 'object' ? slotInfo : {};
+    return stripUndefinedDeep({
+      active: true,
+      slotId: String(s.id || s.slotId || ''),
+      dateStr: String(s.dateStr || ''),
+      period: String(s.period || 'soir'),
+      fullLabel: String(s.fullLabel || s.label || s.dateStr || 'Session à confirmer').trim(),
+      note: String(note || '').trim().slice(0, 240),
+      confirmedBy: String(gmUser.displayName || gmUser.email || 'Maître du Jeu').trim().slice(0, 60),
+      confirmedAt: new Date().toISOString()
+    });
+  }
+
+  function computeSessionCountdownLabel(dateStr, nowDate = new Date()) {
+    const parts = String(dateStr || '').split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) return '';
+    const targetUtc = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+    const nowUtc = Date.UTC(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate());
+    const diffDays = Math.round((targetUtc - nowUtc) / 86400000);
+    if (diffDays === 0) return "Aujourd'hui !";
+    if (diffDays === 1) return 'Demain !';
+    if (diffDays > 1) return `Dans ${diffDays} jours (J-${diffDays})`;
+    return `Passée (${Math.abs(diffDays)} j)`;
+  }
+
+  function buildRewardLogEntry(rewardInput, gmUser = {}) {
+    const r = rewardInput && typeof rewardInput === 'object' ? rewardInput : {};
+    return stripUndefinedDeep({
+      reason: String(r.reason || 'Récompense de séance').trim().slice(0, 120),
+      xp: parseInt(r.xp, 10) || 0,
+      honor: Math.round((Number(r.honor) || 0) * 10) / 10,
+      glory: Math.round((Number(r.glory) || 0) * 10) / 10,
+      status: Math.round((Number(r.status) || 0) * 10) / 10,
+      targets: Array.isArray(r.targets) ? r.targets.map(String) : ['Escouade'],
+      grantedBy: String(gmUser.displayName || 'Maître du Jeu').trim().slice(0, 60),
+      createdAt: r.createdAt || new Date().toISOString()
+    });
+  }
+
+  function applyXpRewardToCharacter(charData, rewardInput) {
+    const c = charData && typeof charData === 'object' ? { ...charData } : {};
+    const r = rewardInput && typeof rewardInput === 'object' ? rewardInput : {};
+    const clamp10 = (v) => Math.max(0, Math.min(10, Math.round((Number(v) || 0) * 10) / 10));
+    const xpDelta = parseInt(r.xp, 10) || 0;
+    const prevBase = parseInt(c.baseXp ?? c.xpBase ?? 40, 10) || 40;
+    const next = {
+      ...c,
+      baseXp: Math.max(0, prevBase + xpDelta)
+    };
+    if (r.honor) next.honor = clamp10((Number(c.honor ?? 4.5) || 4.5) + Number(r.honor));
+    if (r.glory) next.glory = clamp10((Number(c.glory ?? 1.0) || 1.0) + Number(r.glory));
+    if (r.status) next.status = clamp10((Number(c.status ?? 1.0) || 1.0) + Number(r.status));
+    return next;
+  }
+
+  function formatCluesList(cluesMap) {
+    if (!cluesMap || typeof cluesMap !== 'object') return [];
+    const validCats = new Set(['indice', 'pnj', 'faveur', 'rumeur']);
+    return Object.keys(cluesMap)
+      .map((id) => {
+        const item = cluesMap[id];
+        if (!item || typeof item !== 'object' || !String(item.title || '').trim()) return null;
+        return {
+          id,
+          title: String(item.title).trim(),
+          category: validCats.has(item.category) ? item.category : 'indice',
+          content: String(item.content || '').trim(),
+          authorUid: String(item.authorUid || ''),
+          authorName: String(item.authorName || 'Samouraï'),
+          createdAt: item.createdAt || ''
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => (Date.parse(b.createdAt || '') || 0) - (Date.parse(a.createdAt || '') || 0));
+  }
+
+  function normalizePartyChest(rawChest) {
+    const c = rawChest && typeof rawChest === 'object' ? rawChest : {};
+    const rawItems = c.items && typeof c.items === 'object' ? c.items : {};
+    const items = Object.keys(rawItems)
+      .map((id) => {
+        const it = rawItems[id];
+        if (!it || typeof it !== 'object' || !String(it.name || '').trim()) return null;
+        return {
+          id,
+          name: String(it.name).trim(),
+          qty: Math.max(1, parseInt(it.qty, 10) || 1),
+          holder: String(it.holder || 'Coffre commun').trim(),
+          note: String(it.note || '').trim(),
+          updatedAt: it.updatedAt || ''
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+
+    return {
+      koku: Math.max(0, parseInt(c.koku, 10) || 0),
+      bu: Math.max(0, parseInt(c.bu, 10) || 0),
+      zeni: Math.max(0, parseInt(c.zeni, 10) || 0),
+      items
+    };
+  }
+
+  // ===========================================================================
   // 2. SERVICE CLIENT FIREBASE (NAVIGATEUR UNIQUEMENT)
   // ===========================================================================
   let sdk = null;
@@ -1150,6 +1296,277 @@
   }
 
   // ===========================================================================
+  // 2D. PACK IMMERSION LIVE (PROJECTION, WHISPERS, SESSION VALIDÉE, XP, INDICES & COFFRE)
+  // ===========================================================================
+  async function subscribeProjection(callback) {
+    if (typeof callback !== 'function') return () => {};
+    const loaded = await loadFirebaseSdk();
+    if (!loaded || !runtimeState.user || (!runtimeState.isApproved && !runtimeState.isGm)) return () => {};
+    const { db, dbMod } = loaded;
+    return dbMod.onValue(dbMod.ref(db, 'campaign/projection'), (snap) => {
+      callback(snap.exists() ? snap.val() : null);
+    }, () => {});
+  }
+
+  async function publishProjection(payload) {
+    if (!runtimeState.user || !sdk || !runtimeState.isGm) {
+      throw new Error('Projection réservée au Maître du Jeu.');
+    }
+    const { db, dbMod } = sdk;
+    const clean = buildProjectionPayload({ ...(payload || {}), active: true }, runtimeState.user);
+    await dbMod.set(dbMod.ref(db, 'campaign/projection'), clean);
+    return clean;
+  }
+
+  async function clearProjection() {
+    if (!runtimeState.user || !sdk || !runtimeState.isGm) {
+      throw new Error('Action réservée au Maître du Jeu.');
+    }
+    const { db, dbMod } = sdk;
+    await dbMod.set(dbMod.ref(db, 'campaign/projection'), { active: false, projectedAt: new Date().toISOString() });
+    return true;
+  }
+
+  async function subscribeMyWhispers(callback) {
+    if (typeof callback !== 'function') return () => {};
+    const loaded = await loadFirebaseSdk();
+    if (!loaded || !runtimeState.user || (!runtimeState.isApproved && !runtimeState.isGm)) return () => {};
+    const { db, dbMod } = loaded;
+    const uid = runtimeState.user.uid;
+    return dbMod.onValue(dbMod.ref(db, `campaign/whispers/${uid}`), (snap) => {
+      callback(formatWhisperThread(snap.exists() ? snap.val() : {}));
+    }, () => {});
+  }
+
+  async function subscribeAllWhispers(callback) {
+    if (typeof callback !== 'function') return () => {};
+    const loaded = await loadFirebaseSdk();
+    if (!loaded || !runtimeState.user || !runtimeState.isGm) return () => {};
+    const { db, dbMod } = loaded;
+    return dbMod.onValue(dbMod.ref(db, 'campaign/whispers'), (snap) => {
+      const raw = snap.exists() ? (snap.val() || {}) : {};
+      const formatted = {};
+      Object.keys(raw).forEach((uid) => {
+        formatted[uid] = formatWhisperThread(raw[uid]);
+      });
+      callback(formatted, raw);
+    }, () => {});
+  }
+
+  async function sendWhisper(targetUid, text) {
+    if (!runtimeState.user || !sdk) throw new Error('Connexion requise.');
+    if (!runtimeState.isApproved && !runtimeState.isGm) throw new Error('Accès Table requis.');
+    const cleanText = String(text || '').trim();
+    if (!cleanText) throw new Error('Message vide.');
+    const { db, dbMod } = sdk;
+    const channelUid = runtimeState.isGm && targetUid ? String(targetUid) : runtimeState.user.uid;
+    const msgId = `w_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const msg = buildWhisperMessage(cleanText, {
+      uid: runtimeState.user.uid,
+      displayName: runtimeState.user.displayName || (runtimeState.isGm ? 'Maître du Jeu' : runtimeState.user.email?.split('@')[0]),
+      isGm: runtimeState.isGm
+    }, channelUid);
+    await dbMod.set(dbMod.ref(db, `campaign/whispers/${channelUid}/${msgId}`), msg);
+    return { id: msgId, ...msg };
+  }
+
+  async function subscribeNextSession(callback) {
+    if (typeof callback !== 'function') return () => {};
+    const loaded = await loadFirebaseSdk();
+    if (!loaded || !runtimeState.user || (!runtimeState.isApproved && !runtimeState.isGm)) return () => {};
+    const { db, dbMod } = loaded;
+    return dbMod.onValue(dbMod.ref(db, 'campaign/nextSession'), (snap) => {
+      callback(snap.exists() ? snap.val() : null);
+    }, () => {});
+  }
+
+  async function confirmNextSession(slotInfo, note = '') {
+    if (!runtimeState.user || !sdk || !runtimeState.isGm) {
+      throw new Error('Validation de date réservée au Maître du Jeu.');
+    }
+    const { db, dbMod } = sdk;
+    const payload = buildNextSessionPayload(slotInfo, runtimeState.user, note);
+    await dbMod.set(dbMod.ref(db, 'campaign/nextSession'), payload);
+    return payload;
+  }
+
+  async function clearNextSession() {
+    if (!runtimeState.user || !sdk || !runtimeState.isGm) {
+      throw new Error('Action réservée au Maître du Jeu.');
+    }
+    const { db, dbMod } = sdk;
+    await dbMod.remove(dbMod.ref(db, 'campaign/nextSession'));
+    return true;
+  }
+
+  async function setSessionRsvp(status = 'yes') {
+    if (!runtimeState.user || !sdk) throw new Error('Connexion requise.');
+    if (!runtimeState.isApproved && !runtimeState.isGm) throw new Error('Accès Table requis.');
+    const safeStatus = ['yes', 'late', 'no'].includes(status) ? status : 'yes';
+    const { db, dbMod } = sdk;
+    const uid = runtimeState.user.uid;
+    const entry = stripUndefinedDeep({
+      uid,
+      name: runtimeState.user.displayName || (runtimeState.isGm ? 'Maître du Jeu' : runtimeState.user.email?.split('@')[0] || 'Samouraï'),
+      status: safeStatus,
+      updatedAt: new Date().toISOString()
+    });
+    await dbMod.set(dbMod.ref(db, `campaign/nextSession/rsvps/${uid}`), entry);
+    return entry;
+  }
+
+  async function subscribeRewardsLog(callback, limit = 20) {
+    if (typeof callback !== 'function') return () => {};
+    const loaded = await loadFirebaseSdk();
+    if (!loaded || !runtimeState.user || (!runtimeState.isApproved && !runtimeState.isGm)) return () => {};
+    const { db, dbMod } = loaded;
+    const q = dbMod.query(dbMod.ref(db, 'campaign/rewardsLog'), dbMod.limitToLast(Math.max(1, parseInt(limit, 10) || 20)));
+    return dbMod.onValue(q, (snap) => {
+      const raw = snap.exists() ? (snap.val() || {}) : {};
+      const list = Object.keys(raw)
+        .map((id) => ({ id, ...raw[id] }))
+        .sort((a, b) => (Date.parse(b.createdAt || '') || 0) - (Date.parse(a.createdAt || '') || 0));
+      callback(list);
+    }, () => {});
+  }
+
+  async function distributeCampaignReward(rewardInput, targetCloudPcs = []) {
+    if (!runtimeState.user || !sdk || !runtimeState.isGm) {
+      throw new Error('Distribution de récompenses réservée au Maître du Jeu.');
+    }
+    const { db, dbMod } = sdk;
+    const r = rewardInput || {};
+    const xpDelta = parseInt(r.xp, 10) || 0;
+    const honorDelta = Number(r.honor) || 0;
+    const gloryDelta = Number(r.glory) || 0;
+    const statusDelta = Number(r.status) || 0;
+    const clamp10 = (v) => Math.max(0, Math.min(10, Math.round((Number(v) || 0) * 10) / 10));
+
+    const entryId = `rw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const logEntry = buildRewardLogEntry({
+      ...r,
+      targets: targetCloudPcs.length > 0 ? targetCloudPcs.map((p) => p.name) : ['Escouade']
+    }, runtimeState.user);
+
+    const tasks = [
+      dbMod.set(dbMod.ref(db, `campaign/rewardsLog/${entryId}`), logEntry)
+    ];
+
+    for (const pc of targetCloudPcs) {
+      if (!pc || !pc.cloudRosterId) continue;
+      const safeId = sanitizeFirebaseKey(pc.cloudRosterId);
+      const nextHonor = clamp10((Number(pc.honor ?? 4.5) || 4.5) + honorDelta);
+      const nextGlory = clamp10((Number(pc.glory ?? 1.0) || 1.0) + gloryDelta);
+      const nextStatus = clamp10((Number(pc.status ?? 1.0) || 1.0) + statusDelta);
+      const prevXpGranted = parseInt(pc.xpBonusGranted, 10) || 0;
+      const livePatch = stripUndefinedDeep({
+        honor: nextHonor,
+        glory: nextGlory,
+        status: nextStatus,
+        xpBonusDelta: xpDelta !== 0 ? (prevXpGranted + xpDelta) : undefined,
+        lastRewardId: entryId,
+        lastRewardReason: logEntry.reason,
+        lastRewardXp: xpDelta
+      });
+      tasks.push(updateRosterLiveState(safeId, livePatch, { earthRing: (pc.rings && pc.rings.earth) || 2 }));
+    }
+
+    await Promise.allSettled(tasks);
+    return { id: entryId, ...logEntry };
+  }
+
+  async function subscribeClues(callback) {
+    if (typeof callback !== 'function') return () => {};
+    const loaded = await loadFirebaseSdk();
+    if (!loaded || !runtimeState.user || (!runtimeState.isApproved && !runtimeState.isGm)) return () => {};
+    const { db, dbMod } = loaded;
+    return dbMod.onValue(dbMod.ref(db, 'campaign/clues'), (snap) => {
+      callback(formatCluesList(snap.exists() ? snap.val() : {}));
+    }, () => {});
+  }
+
+  async function saveClue(clueInput) {
+    if (!runtimeState.user || !sdk) throw new Error('Connexion requise.');
+    if (!runtimeState.isApproved && !runtimeState.isGm) throw new Error('Accès Table requis.');
+    const c = clueInput || {};
+    const title = String(c.title || '').trim();
+    if (!title) throw new Error('Indiquez un titre pour cet indice.');
+    const { db, dbMod } = sdk;
+    const clueId = c.id ? sanitizeFirebaseKey(c.id) : `cl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const payload = stripUndefinedDeep({
+      id: clueId,
+      title: title.slice(0, 120),
+      category: ['indice', 'pnj', 'faveur', 'rumeur'].includes(c.category) ? c.category : 'indice',
+      content: String(c.content || '').trim().slice(0, 800),
+      authorUid: runtimeState.user.uid,
+      authorName: runtimeState.user.displayName || (runtimeState.isGm ? 'Maître du Jeu' : runtimeState.user.email?.split('@')[0] || 'Samouraï'),
+      createdAt: c.createdAt || new Date().toISOString()
+    });
+    await dbMod.set(dbMod.ref(db, `campaign/clues/${clueId}`), payload);
+    return payload;
+  }
+
+  async function deleteClue(clueId) {
+    if (!runtimeState.user || !sdk || !clueId) return false;
+    if (!runtimeState.isApproved && !runtimeState.isGm) return false;
+    const { db, dbMod } = sdk;
+    await dbMod.remove(dbMod.ref(db, `campaign/clues/${sanitizeFirebaseKey(clueId)}`));
+    return true;
+  }
+
+  async function subscribePartyChest(callback) {
+    if (typeof callback !== 'function') return () => {};
+    const loaded = await loadFirebaseSdk();
+    if (!loaded || !runtimeState.user || (!runtimeState.isApproved && !runtimeState.isGm)) return () => {};
+    const { db, dbMod } = loaded;
+    return dbMod.onValue(dbMod.ref(db, 'campaign/partyChest'), (snap) => {
+      callback(normalizePartyChest(snap.exists() ? snap.val() : {}));
+    }, () => {});
+  }
+
+  async function updatePartyChestCoins(coins = {}) {
+    if (!runtimeState.user || !sdk) throw new Error('Connexion requise.');
+    if (!runtimeState.isApproved && !runtimeState.isGm) throw new Error('Accès Table requis.');
+    const { db, dbMod } = sdk;
+    const patch = stripUndefinedDeep({
+      koku: coins.koku !== undefined ? Math.max(0, parseInt(coins.koku, 10) || 0) : undefined,
+      bu: coins.bu !== undefined ? Math.max(0, parseInt(coins.bu, 10) || 0) : undefined,
+      zeni: coins.zeni !== undefined ? Math.max(0, parseInt(coins.zeni, 10) || 0) : undefined,
+      updatedAt: new Date().toISOString()
+    });
+    await dbMod.update(dbMod.ref(db, 'campaign/partyChest'), patch);
+    return patch;
+  }
+
+  async function savePartyChestItem(itemInput) {
+    if (!runtimeState.user || !sdk) throw new Error('Connexion requise.');
+    if (!runtimeState.isApproved && !runtimeState.isGm) throw new Error('Accès Table requis.');
+    const it = itemInput || {};
+    const name = String(it.name || '').trim();
+    if (!name) throw new Error('Indiquez le nom de l\'objet.');
+    const { db, dbMod } = sdk;
+    const itemId = it.id ? sanitizeFirebaseKey(it.id) : `it_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const payload = stripUndefinedDeep({
+      id: itemId,
+      name: name.slice(0, 100),
+      qty: Math.max(1, parseInt(it.qty, 10) || 1),
+      holder: String(it.holder || 'Coffre commun').trim().slice(0, 60),
+      note: String(it.note || '').trim().slice(0, 240),
+      updatedAt: new Date().toISOString()
+    });
+    await dbMod.set(dbMod.ref(db, `campaign/partyChest/items/${itemId}`), payload);
+    return payload;
+  }
+
+  async function deletePartyChestItem(itemId) {
+    if (!runtimeState.user || !sdk || !itemId) return false;
+    if (!runtimeState.isApproved && !runtimeState.isGm) return false;
+    const { db, dbMod } = sdk;
+    await dbMod.remove(dbMod.ref(db, `campaign/partyChest/items/${sanitizeFirebaseKey(itemId)}`));
+    return true;
+  }
+
+  // ===========================================================================
   // 3. UI GLOBALE : BOUTON NAVBAR + MODALE COMPTE & APPROBATION MJ
   // ===========================================================================
   function syncNavbarAccountButtons() {
@@ -1519,6 +1936,15 @@
     buildDiceFeedEntry,
     formatDiceFeedList,
     formatPublicPartyList,
+    buildProjectionPayload,
+    buildWhisperMessage,
+    formatWhisperThread,
+    buildNextSessionPayload,
+    computeSessionCountdownLabel,
+    buildRewardLogEntry,
+    applyXpRewardToCharacter,
+    formatCluesList,
+    normalizePartyChest,
     init: loadFirebaseSdk,
     getState,
     subscribe,
@@ -1547,6 +1973,25 @@
     subscribeDiceFeed,
     publishDiceRollToFeed,
     clearDiceFeed,
+    subscribeProjection,
+    publishProjection,
+    clearProjection,
+    subscribeMyWhispers,
+    subscribeAllWhispers,
+    sendWhisper,
+    subscribeNextSession,
+    confirmNextSession,
+    clearNextSession,
+    setSessionRsvp,
+    subscribeRewardsLog,
+    distributeCampaignReward,
+    subscribeClues,
+    saveClue,
+    deleteClue,
+    subscribePartyChest,
+    updatePartyChestCoins,
+    savePartyChestItem,
+    deletePartyChestItem,
     openAccountModal,
     closeAccountModal
   };

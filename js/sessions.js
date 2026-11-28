@@ -603,9 +603,58 @@
   };
 
   let cloudUnsub = null;
+  let nextSessionUnsub = null;
+  let activeNextSession = null;
   let cloudSyncActive = false;
   let cloudPushTimer = null;
   let hasHydratedOwnCloudVote = false;
+
+  function renderNextSessionBanner() {
+    const el = document.getElementById('doodle-next-session-banner');
+    if (!el) return;
+    if (!activeNextSession || !activeNextSession.active) {
+      el.classList.add('hidden');
+      return;
+    }
+    const fb = window.L5RFirebase;
+    const auth = fb?.getState?.();
+    const countdown = typeof fb?.computeSessionCountdownLabel === 'function'
+      ? fb.computeSessionCountdownLabel(activeNextSession.dateStr)
+      : '';
+    const rsvps = activeNextSession.rsvps && typeof activeNextSession.rsvps === 'object'
+      ? Object.values(activeNextSession.rsvps)
+      : [];
+    const myRsvp = auth?.user ? rsvps.find(r => r && r.uid === auth.user.uid)?.status : null;
+    const yesList = rsvps.filter(r => r?.status === 'yes').map(r => r.name);
+    const lateList = rsvps.filter(r => r?.status === 'late').map(r => r.name);
+    const noList = rsvps.filter(r => r?.status === 'no').map(r => r.name);
+
+    el.classList.remove('hidden');
+    el.innerHTML = `
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 rounded-full bg-amber-500 text-black font-imperial font-black text-[10px] uppercase">🗓️ Prochaine Session Validée</span>
+            ${countdown ? `<span class="px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/50 text-emerald-300 font-mono font-bold text-[10px]">${escapeHtml(countdown)}</span>` : ''}
+          </div>
+          <div class="font-imperial font-extrabold text-sm sm:text-base text-amber-200">${escapeHtml(activeNextSession.fullLabel)}</div>
+          ${activeNextSession.note ? `<div class="text-[11px] text-stone-300 italic">📝 ${escapeHtml(activeNextSession.note)}</div>` : ''}
+          <div class="text-[11px] text-stone-300 flex flex-wrap gap-x-3 gap-y-0.5">
+            <span>✅ Présents (${yesList.length}) : <b class="text-emerald-300">${escapeHtml(yesList.join(', ') || '—')}</b></span>
+            ${lateList.length ? `<span>⏱️ Retard : <b class="text-amber-300">${escapeHtml(lateList.join(', '))}</b></span>` : ''}
+            ${noList.length ? `<span>❌ Absents : <b class="text-red-300">${escapeHtml(noList.join(', '))}</b></span>` : ''}
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <button type="button" data-session-rsvp="yes" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-imperial font-bold cursor-pointer transition ${myRsvp === 'yes' ? 'bg-emerald-600 text-black border-emerald-400' : 'bg-emerald-950/60 hover:bg-emerald-900 border-emerald-600/50 text-emerald-200'}">✅ Présent</button>
+          <button type="button" data-session-rsvp="late" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-imperial font-bold cursor-pointer transition ${myRsvp === 'late' ? 'bg-amber-500 text-black border-amber-300' : 'bg-amber-950/60 hover:bg-amber-900 border-amber-500/50 text-amber-200'}">⏱️ Retard</button>
+          <button type="button" data-session-rsvp="no" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-imperial font-bold cursor-pointer transition ${myRsvp === 'no' ? 'bg-red-600 text-white border-red-400' : 'bg-red-950/60 hover:bg-red-900 border-red-600/50 text-red-200'}">❌ Absent</button>
+          ${activeNextSession.slotId ? `<button type="button" data-download-ics="${escapeHtml(activeNextSession.slotId)}" class="px-2.5 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 border border-sky-500/45 text-sky-300 text-[11px] font-imperial font-bold cursor-pointer">📆 .ics</button>` : ''}
+          ${auth?.isGm ? `<button type="button" id="btn-clear-next-session" class="px-2.5 py-1.5 rounded-lg bg-red-950/70 hover:bg-red-900 border border-red-600/50 text-red-200 text-[10px] font-imperial font-bold cursor-pointer" title="Annuler la date validée (MJ)">✕</button>` : ''}
+        </div>
+      </div>
+    `;
+  }
 
   function isCloudDoodleAuthorized() {
     const fb = typeof window !== 'undefined' ? window.L5RFirebase : null;
@@ -723,6 +772,12 @@
         try { cloudUnsub(); } catch (_) {}
         cloudUnsub = null;
       }
+      if (typeof nextSessionUnsub === 'function') {
+        try { nextSessionUnsub(); } catch (_) {}
+        nextSessionUnsub = null;
+      }
+      activeNextSession = null;
+      renderNextSessionBanner();
       cloudSyncActive = false;
       return;
     }
@@ -730,6 +785,12 @@
     cloudSyncActive = true;
 
     const s = fb.getState();
+    if (typeof fb.subscribeNextSession === 'function') {
+      nextSessionUnsub = await fb.subscribeNextSession((sess) => {
+        activeNextSession = sess;
+        renderNextSessionBanner();
+      });
+    }
     cloudUnsub = await fb.subscribeDoodle2027((cloudMap) => {
       const localOnly = state.responses.filter(r => !r.fromCloud);
       state.responses = typeof fb.mergeDoodleResponses === 'function'
@@ -1027,6 +1088,7 @@
       return;
     }
 
+    const isGmNow = Boolean(window.L5RFirebase?.getState?.().isGm);
     container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">${best.map((r, i) => {
       const borderTone = r.isPerfectMatch
         ? 'border-emerald-500/75 bg-emerald-950/25'
@@ -1050,7 +1112,8 @@
               ${r.noNames.length ? `<br><span class="text-red-400">Absents :</span> ${escapeHtml(r.noNames.join(', '))}` : ''}
             </div>
           </div>
-          <div class="pt-2 border-t border-stone-800/80 flex gap-2">
+          <div class="pt-2 border-t border-stone-800/80 flex flex-wrap gap-1.5">
+            ${isGmNow ? `<button type="button" data-confirm-session-slot="${escapeHtml(r.slot.id)}" class="w-full px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-black text-[10px] font-imperial font-extrabold cursor-pointer transition shadow">✅ Valider cette date (Épingler partout)</button>` : ''}
             <button type="button" data-announce-slot="${escapeHtml(r.slot.id)}" class="flex-1 px-2.5 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 border border-amber-500/40 text-amber-200 text-[10px] font-imperial font-bold cursor-pointer transition">
               💬 Annoncer
             </button>
@@ -1322,6 +1385,34 @@
           }
         }
         showToast(`${targetName} retiré du sondage.`, 'warn');
+        return;
+      }
+      const confirmSlotBtn = e.target.closest('[data-confirm-session-slot]');
+      if (confirmSlotBtn) {
+        const slotId = confirmSlotBtn.getAttribute('data-confirm-session-slot');
+        const slot = ALL_SLOTS.find(s => s.id === slotId);
+        if (slot && window.L5RFirebase?.confirmNextSession) {
+          const note = prompt(`Note facultative pour ${slot.fullLabel} (lieu, Discord, horaire précis...) :`, '') ?? '';
+          window.L5RFirebase.confirmNextSession(slot, note)
+            .then(() => showToast(`Session validée et épinglée : ${slot.fullLabel} !`))
+            .catch((err) => showToast(err?.message || 'Erreur validation session.', 'err'));
+        }
+        return;
+      }
+      const rsvpBtn = e.target.closest('[data-session-rsvp]');
+      if (rsvpBtn) {
+        const st = rsvpBtn.getAttribute('data-session-rsvp');
+        window.L5RFirebase?.setSessionRsvp?.(st)
+          .then(() => showToast('Votre confirmation de présence est enregistrée !'))
+          .catch((err) => showToast(err?.message || 'Erreur RSVP.', 'err'));
+        return;
+      }
+      if (e.target.closest('#btn-clear-next-session')) {
+        if (confirm('Retirer la date de prochaine session épinglée ?')) {
+          window.L5RFirebase?.clearNextSession?.()
+            .then(() => showToast('Date de session retirée.', 'warn'))
+            .catch(() => {});
+        }
         return;
       }
       const annBtn = e.target.closest('[data-announce-slot]');

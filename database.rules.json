@@ -75,6 +75,48 @@
         "$rollId": {
           ".write": "auth != null && (root.child('config/gmUid').val() === auth.uid || (auth.token.email === 'vincent.david.perso@gmail.com' && auth.token.email_verified === true) || (!data.exists() && newData.child('uid').val() === auth.uid && root.child('campaign/members/' + auth.uid + '/status').val() === 'approved'))"
         }
+      },
+
+      "projection": {
+        ".read": "auth != null && (root.child('config/gmUid').val() === auth.uid || (auth.token.email === 'vincent.david.perso@gmail.com' && auth.token.email_verified === true) || root.child('campaign/members/' + auth.uid + '/status').val() === 'approved')",
+        ".write": "auth != null && (root.child('config/gmUid').val() === auth.uid || (auth.token.email === 'vincent.david.perso@gmail.com' && auth.token.email_verified === true))"
+      },
+
+      "whispers": {
+        ".read": "auth != null && (root.child('config/gmUid').val() === auth.uid || (auth.token.email === 'vincent.david.perso@gmail.com' && auth.token.email_verified === true))",
+        "$uid": {
+          ".read": "auth != null && (root.child('config/gmUid').val() === auth.uid || (auth.token.email === 'vincent.david.perso@gmail.com' && auth.token.email_verified === true) || (auth.uid === $uid && root.child('campaign/members/' + auth.uid + '/status').val() === 'approved'))",
+          "$msgId": {
+            ".write": "auth != null && (root.child('config/gmUid').val() === auth.uid || (auth.token.email === 'vincent.david.perso@gmail.com' && auth.token.email_verified === true) || (auth.uid === $uid && root.child('campaign/members/' + auth.uid + '/status').val() === 'approved' && !data.exists() && newData.child('senderUid').val() === auth.uid))"
+          }
+        }
+      },
+
+      "nextSession": {
+        ".read": "auth != null && (root.child('config/gmUid').val() === auth.uid || (auth.token.email === 'vincent.david.perso@gmail.com' && auth.token.email_verified === true) || root.child('campaign/members/' + auth.uid + '/status').val() === 'approved')",
+        ".write": "auth != null && (root.child('config/gmUid').val() === auth.uid || (auth.token.email === 'vincent.david.perso@gmail.com' && auth.token.email_verified === true))",
+        "rsvps": {
+          "$uid": {
+            ".write": "auth != null && (root.child('config/gmUid').val() === auth.uid || (auth.token.email === 'vincent.david.perso@gmail.com' && auth.token.email_verified === true) || (auth.uid === $uid && root.child('campaign/members/' + auth.uid + '/status').val() === 'approved'))"
+          }
+        }
+      },
+
+      "rewardsLog": {
+        ".read": "auth != null && (root.child('config/gmUid').val() === auth.uid || (auth.token.email === 'vincent.david.perso@gmail.com' && auth.token.email_verified === true) || root.child('campaign/members/' + auth.uid + '/status').val() === 'approved')",
+        ".write": "auth != null && (root.child('config/gmUid').val() === auth.uid || (auth.token.email === 'vincent.david.perso@gmail.com' && auth.token.email_verified === true))"
+      },
+
+      "clues": {
+        ".read": "auth != null && (root.child('config/gmUid').val() === auth.uid || (auth.token.email === 'vincent.david.perso@gmail.com' && auth.token.email_verified === true) || root.child('campaign/members/' + auth.uid + '/status').val() === 'approved')",
+        "$clueId": {
+          ".write": "auth != null && (root.child('config/gmUid').val() === auth.uid || (auth.token.email === 'vincent.david.perso@gmail.com' && auth.token.email_verified === true) || (root.child('campaign/members/' + auth.uid + '/status').val() === 'approved' && (!data.exists() ? newData.child('authorUid').val() === auth.uid : data.child('authorUid').val() === auth.uid)))"
+        }
+      },
+
+      "partyChest": {
+        ".read": "auth != null && (root.child('config/gmUid').val() === auth.uid || (auth.token.email === 'vincent.david.perso@gmail.com' && auth.token.email_verified === true) || root.child('campaign/members/' + auth.uid + '/status').val() === 'approved')",
+        ".write": "auth != null && (root.child('config/gmUid').val() === auth.uid || (auth.token.email === 'vincent.david.perso@gmail.com' && auth.token.email_verified === true) || root.child('campaign/members/' + auth.uid + '/status').val() === 'approved')"
       }
     },
 

@@ -3606,6 +3606,28 @@ async function bindForgeLiveSessionSync() {
       if (mergedChar.status !== undefined && statusEl && document.activeElement !== statusEl) {
         statusEl.value = String(mergedChar.status);
       }
+      // Application automatique unique d'une récompense XP envoyée par le MJ
+      if (liveState.lastRewardId && Number(liveState.lastRewardXp)) {
+        try {
+          const appliedRaw = localStorage.getItem('l5r_applied_rewards_v1');
+          const appliedMap = appliedRaw ? JSON.parse(appliedRaw) : {};
+          const key = `${dojoEntry.id}::${liveState.lastRewardId}`;
+          if (!appliedMap[key]) {
+            const xpInput = document.getElementById('base-xp');
+            if (xpInput) {
+              const curXp = parseInt(xpInput.value, 10) || 40;
+              const delta = parseInt(liveState.lastRewardXp, 10) || 0;
+              xpInput.value = String(Math.max(0, curXp + delta));
+              if (typeof window.updateAll === 'function') window.updateAll();
+            }
+            appliedMap[key] = new Date().toISOString();
+            localStorage.setItem('l5r_applied_rewards_v1', JSON.stringify(appliedMap));
+            if (typeof showForgeToast === 'function') {
+              showForgeToast(`🎁 Récompense MJ reçue : +${liveState.lastRewardXp} XP (${liveState.lastRewardReason || 'Séance'}) !`, 'success');
+            }
+          }
+        } catch (_) {}
+      }
       syncSessionTrackerUI();
       if (changed && typeof window.autoSaveCharacterDraft === 'function') {
         window.autoSaveCharacterDraft();

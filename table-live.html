@@ -11,8 +11,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="css/main.css?v=14">
 
-  <script src="js/navbar.js?v=6" defer></script>
-  <script src="js/table-live.js?v=1" defer></script>
+  <script src="js/navbar.js?v=7" defer></script>
+  <script src="js/table-live.js?v=2" defer></script>
 </head>
 <body class="min-h-screen flex flex-col justify-between">
 
@@ -56,6 +56,12 @@
       <div id="tl-status-actions" class="flex items-center gap-2 shrink-0"></div>
     </section>
 
+    <!-- BANDEAU PROCHAINE SESSION VALIDÉE -->
+    <section id="tl-next-session-banner" class="hidden card-clean rounded-2xl p-4 border-2 border-amber-400/65 bg-gradient-to-r from-amber-950/35 via-black/65 to-emerald-950/25 text-xs"></section>
+
+    <!-- BANDEAU PROJECTION ACTIVE DU MJ -->
+    <section id="tl-projection-banner" class="hidden card-clean rounded-2xl p-3.5 border-2 border-purple-400/70 bg-purple-950/30 flex flex-wrap items-center justify-between gap-3 text-xs"></section>
+
     <!-- GRILLE PRINCIPALE : GAUCHE (ESCARMOUCHE + ESCOUADE) / DROITE (FIL DE DÉS LIVE) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
@@ -92,6 +98,26 @@
             </span>
           </div>
           <div id="table-live-party"></div>
+        </section>
+
+        <!-- BILLETS SECRETS (CHUCHOTEMENTS MJ ↔ MOI) -->
+        <section id="tl-whispers-card" class="card-clean rounded-2xl p-4 sm:p-5 border-purple-500/35 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-500/20 pb-2.5">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold font-imperial text-purple-200 flex items-center gap-2">
+                <span>✉️</span> Billets Secrets (MJ ↔ Moi)
+              </h2>
+              <p class="text-[11px] text-stone-400">Canal strictement privé entre vous et le Maître du Jeu — invisible aux autres joueurs.</p>
+            </div>
+            <span id="tl-whispers-badge" class="px-2.5 py-0.5 rounded-full bg-purple-950/70 border border-purple-500/40 text-purple-200 text-[10px] font-mono font-bold">0 message</span>
+          </div>
+          <div id="tl-whispers-list" class="space-y-1.5 max-h-48 overflow-y-auto text-xs"></div>
+          <div class="flex gap-2 pt-1 min-w-0">
+            <input id="tl-whisper-input" type="text" maxlength="500" placeholder="Glisser un billet secret au MJ..." class="flex-1 min-w-0 rounded-lg bg-[#0d0b0b] border border-purple-500/40 px-2.5 sm:px-3 py-2 text-xs text-stone-200 focus:outline-none focus:border-purple-400" />
+            <button type="button" id="tl-whisper-send-btn" class="px-2.5 sm:px-3.5 py-2 rounded-lg bg-purple-700 hover:bg-purple-600 text-white font-imperial font-bold text-xs cursor-pointer transition shrink-0">
+              ✉️ Envoyer
+            </button>
+          </div>
         </section>
 
       </div>
@@ -148,16 +174,135 @@
 
         <!-- Flux des derniers jets -->
         <div id="tl-dice-feed-list" class="space-y-2 max-h-[540px] overflow-y-auto pr-1"></div>
+
+        <!-- Journal des Récompenses XP reçues -->
+        <div id="tl-rewards-card" class="pt-3 border-t border-amber-500/20 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="font-imperial font-bold text-xs text-emerald-300">🎁 Récompenses &amp; XP de Campagne</h3>
+            <span id="tl-rewards-count" class="text-[10px] font-mono text-stone-400">0</span>
+          </div>
+          <div id="tl-rewards-list" class="space-y-1.5 max-h-40 overflow-y-auto text-[11px]"></div>
+        </div>
       </aside>
 
     </div>
 
+    <!-- CARNET D'INDICES & COFFRE D'ESCOUADE PARTAGÉS -->
+    <section id="tl-clues-chest-section" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- CARNET D'INDICES, PNJ & FAVEURS (7 COL) -->
+      <div id="tl-clues-card" class="lg:col-span-7 card-clean rounded-2xl p-4 sm:p-5 border-amber-500/30 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/20 pb-2.5">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold font-imperial text-amber-200 flex items-center gap-2">
+              <span>📜</span> Carnet d'Indices, PNJ &amp; Faveurs
+            </h2>
+            <p class="text-[11px] text-stone-400">Notes d'enquête collaboratives partagées par toute l'escouade en temps réel.</p>
+          </div>
+          <div class="flex flex-wrap gap-1 text-[10px]">
+            <button type="button" data-clue-filter="all" class="px-2 py-0.5 rounded bg-amber-600 text-black font-bold cursor-pointer">Tous</button>
+            <button type="button" data-clue-filter="indice" class="px-2 py-0.5 rounded bg-stone-900 border border-stone-700 text-stone-300 cursor-pointer">🔍 Indice</button>
+            <button type="button" data-clue-filter="pnj" class="px-2 py-0.5 rounded bg-stone-900 border border-stone-700 text-stone-300 cursor-pointer">🎭 PNJ</button>
+            <button type="button" data-clue-filter="faveur" class="px-2 py-0.5 rounded bg-stone-900 border border-stone-700 text-stone-300 cursor-pointer">⚖️ Faveur</button>
+            <button type="button" data-clue-filter="rumeur" class="px-2 py-0.5 rounded bg-stone-900 border border-stone-700 text-stone-300 cursor-pointer">💬 Rumeur</button>
+          </div>
+        </div>
+
+        <form id="tl-clue-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
+          <select id="tl-clue-cat" class="sm:col-span-3 rounded-lg bg-[#0d0b0b] border border-stone-700 px-2.5 py-2 text-amber-200">
+            <option value="indice">🔍 Indice</option>
+            <option value="pnj">🎭 PNJ rencontré</option>
+            <option value="faveur">⚖️ Faveur / Dette</option>
+            <option value="rumeur">💬 Rumeur</option>
+          </select>
+          <input id="tl-clue-title" type="text" maxlength="100" required placeholder="Titre (ex: Sceau brisé au sanctuaire)" class="sm:col-span-9 rounded-lg bg-[#0d0b0b] border border-stone-700 px-3 py-2 text-stone-200 focus:outline-none focus:border-amber-400" />
+          <textarea id="tl-clue-content" rows="2" maxlength="600" placeholder="Détails, lieu, lien avec un clan ou question ouverte..." class="sm:col-span-9 rounded-lg bg-[#0d0b0b] border border-stone-700 px-3 py-2 text-stone-200 focus:outline-none focus:border-amber-400"></textarea>
+          <button type="submit" class="sm:col-span-3 px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-black font-imperial font-extrabold text-xs cursor-pointer transition shadow">
+            + Ajouter au Carnet
+          </button>
+        </form>
+
+        <div id="tl-clues-list" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- COFFRE & BOURSE D'ESCOUADE (5 COL) -->
+      <div id="tl-chest-card" class="lg:col-span-5 card-clean rounded-2xl p-4 sm:p-5 border-emerald-500/30 space-y-3.5">
+        <div class="flex items-center justify-between gap-2 border-b border-emerald-500/20 pb-2.5">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold font-imperial text-emerald-200 flex items-center gap-2">
+              <span>💰</span> Coffre &amp; Bourse d'Escouade
+            </h2>
+            <p class="text-[11px] text-stone-400">Trésor commun (Koku / Bu / Zeni) et objets de quête partagés.</p>
+          </div>
+        </div>
+
+        <!-- Bourse Koku / Bu / Zeni -->
+        <div class="grid grid-cols-3 gap-2 text-center text-xs">
+          <div class="p-2.5 rounded-xl bg-amber-950/25 border border-amber-500/35 space-y-1">
+            <div class="text-[10px] font-imperial font-bold text-amber-300 uppercase">Koku</div>
+            <div id="tl-chest-koku" class="font-mono font-black text-lg text-amber-200">0</div>
+            <div class="flex justify-center gap-1">
+              <button type="button" data-coin-delta="koku:-1" class="px-2 py-0.5 rounded bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-300 cursor-pointer">-1</button>
+              <button type="button" data-coin-delta="koku:1" class="px-2 py-0.5 rounded bg-amber-950 hover:bg-amber-900 border border-amber-500/50 text-amber-200 cursor-pointer">+1</button>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-stone-900/60 border border-stone-700/70 space-y-1">
+            <div class="text-[10px] font-imperial font-bold text-stone-300 uppercase">Bu</div>
+            <div id="tl-chest-bu" class="font-mono font-black text-lg text-stone-100">0</div>
+            <div class="flex justify-center gap-1">
+              <button type="button" data-coin-delta="bu:-1" class="px-2 py-0.5 rounded bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-300 cursor-pointer">-1</button>
+              <button type="button" data-coin-delta="bu:1" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-100 cursor-pointer">+1</button>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-stone-900/40 border border-stone-800 space-y-1">
+            <div class="text-[10px] font-imperial font-bold text-stone-400 uppercase">Zeni</div>
+            <div id="tl-chest-zeni" class="font-mono font-black text-lg text-stone-300">0</div>
+            <div class="flex justify-center gap-1">
+              <button type="button" data-coin-delta="zeni:-5" class="px-2 py-0.5 rounded bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-400 cursor-pointer">-5</button>
+              <button type="button" data-coin-delta="zeni:5" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-200 cursor-pointer">+5</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ajout objet de quête -->
+        <form id="tl-chest-item-form" class="grid grid-cols-12 gap-1.5 text-xs">
+          <input id="tl-item-name" type="text" maxlength="90" required placeholder="Objet (ex: Doigt de Jade, Lettre de créance...)" class="col-span-7 rounded-lg bg-[#0d0b0b] border border-stone-700 px-2.5 py-1.5 text-stone-200 focus:outline-none focus:border-emerald-400" />
+          <input id="tl-item-qty" type="number" min="1" max="999" value="1" title="Quantité" class="col-span-2 text-center rounded-lg bg-[#0d0b0b] border border-stone-700 py-1.5 font-mono text-emerald-300" />
+          <button type="submit" class="col-span-3 px-2 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-imperial font-bold text-[11px] cursor-pointer transition">
+            + Objet
+          </button>
+          <input id="tl-item-holder" type="text" maxlength="50" placeholder="Porteur (ex: Hirohito, Coffre commun)" class="col-span-6 rounded-lg bg-[#0d0b0b] border border-stone-700 px-2.5 py-1.5 text-[11px] text-stone-300 focus:outline-none focus:border-emerald-400" />
+          <input id="tl-item-note" type="text" maxlength="160" placeholder="Note / Effet..." class="col-span-6 rounded-lg bg-[#0d0b0b] border border-stone-700 px-2.5 py-1.5 text-[11px] text-stone-300 focus:outline-none focus:border-emerald-400" />
+        </form>
+
+        <div id="tl-chest-items-list" class="space-y-1.5 max-h-64 overflow-y-auto pr-1 text-xs"></div>
+      </div>
+
+    </section>
+
   </main>
+
+  <!-- MODALE PROJECTION EN DIRECT DU MJ -->
+  <div id="tl-projection-modal" class="hidden fixed inset-0 z-[75] bg-black/92 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-clean rounded-2xl border-2 border-amber-400/60 max-w-3xl w-full max-h-[92vh] overflow-y-auto shadow-2xl p-4 sm:p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2 border-b border-amber-500/25 pb-2.5">
+        <div class="min-w-0">
+          <div class="text-[10px] font-imperial uppercase tracking-widest text-purple-300 font-bold">📡 Projection en direct du Maître du Jeu</div>
+          <h3 id="tl-proj-modal-title" class="font-imperial font-extrabold text-base sm:text-lg text-amber-200 truncate"></h3>
+        </div>
+        <button type="button" id="tl-proj-modal-close" class="px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 border border-stone-700 text-xs text-stone-200 cursor-pointer shrink-0">
+          Réduire ✕
+        </button>
+      </div>
+      <img id="tl-proj-modal-img" src="" alt="" class="hidden max-h-[65vh] w-auto mx-auto object-contain rounded-xl border border-amber-500/35 shadow-xl" />
+      <p id="tl-proj-modal-caption" class="hidden text-xs sm:text-sm text-amber-100/95 leading-relaxed bg-black/45 p-3.5 rounded-xl border border-amber-500/25 whitespace-pre-line"></p>
+    </div>
+  </div>
 
   <footer class="py-6 text-center text-xs text-stone-600 border-t border-stone-900 bg-black/60 mt-10">
     <div>Campagne de la Chronique de Rokugan — La Table Live (Compagnon Temps Réel L5R 4e)</div>
     <div id="site-version-footer" class="mt-2 text-[10px] text-stone-500 font-mono flex items-center justify-center gap-2 no-print">
-      <span id="site-version-label">v1.41.1</span>
+      <span id="site-version-label">v1.42.0</span>
       <span>•</span>
       <a id="site-version-link" href="https://github.com/vincenzorpg/L5R/releases" target="_blank" rel="noopener noreferrer" class="hover:text-amber-300 transition underline decoration-stone-700 hover:decoration-amber-400">Releases GitHub ↗</a>
     </div>
