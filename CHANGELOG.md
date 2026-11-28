@@ -6,6 +6,19 @@ Le format est inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ---
 
+## [1.42.0] — 2026-11-28
+
+### ✨ Ajouté
+- **Pack Immersion & Campagne Live (`database.rules.json`, `js/firebase-service.js`, `ecran-mj.html`, `js/gm-screen.js`, `table-live.html`, `js/table-live.js`, `sessions.html`, `js/sessions.js`, `index.html`, `js/index-ui.js`, `js/forge-ui.js`, `tests/unit-tests.js`)** :
+  - **Projection d'Illustrations & Indices MJ → PJs (`/campaign/projection`)** : Bouton 1-clic *« 📡 Projeter sur La Table Live »* dans les scènes du Scénario Jour J, la modale plein écran et le dock MJ ; affichage automatique en plein écran chez tous les joueurs connectés sur `table-live.html` avec arrêt instantané par le MJ.
+  - **Billets Secrets / Chuchotements MJ ↔ PJ (`/campaign/whispers/{uid}`)** : Messagerie strictement privée isolée par les règles Firebase (illisible par les autres joueurs) entre l'Écran du MJ et la carte dédiée de *La Table Live*.
+  - **Prochaine Session Validée & RSVP (`/campaign/nextSession`)** : Bouton MJ *« ✅ Valider cette date »* sur chaque créneau gagnant du Doodle 2027, bannière avec compte à rebours (`J-X`), export `.ics` et boutons de confirmation 1-clic (*Présent / Retard / Absent*) sur `sessions.html`, `index.html` et `table-live.html`.
+  - **Distribution d'XP & Récompenses de Séance en 1 Clic (`/campaign/rewardsLog`)** : Attribution groupée ou individuelle (`+XP`, `+Honneur`, `+Gloire`, `+Statut`) depuis l'onglet *Honneur* de l'Écran MJ avec crédit automatique unique du budget XP dans La Forge (`js/forge-ui.js`) et journal visible dans *La Table Live*.
+  - **Carnet d'Indices & Coffre d'Escouade Collaboratifs (`/campaign/clues`, `/campaign/partyChest`)** : Suivi temps réel des indices, PNJ rencontrés, faveurs/dettes d'honneur et rumeurs + bourse partagée (`Koku / Bu / Zeni`) et objets de quête dans `table-live.html`.
+  - **Tests unitaires** : Ajout de la **Suite 22** (2 tests) dans `tests/unit-tests.js`.
+
+---
+
 ## [1.41.1] — 2026-11-27
 
 ### 🐛 Corrigé

@@ -143,11 +143,26 @@
   // ===========================================================================
   // CONTRÔLEUR UI NAVIGATEUR (table-live.html)
   // ===========================================================================
+  const CLUE_CATEGORY_META = {
+    indice: { label: '🔍 Indice', cls: 'bg-amber-950/75 border-amber-500/50 text-amber-200' },
+    pnj: { label: '🎭 PNJ', cls: 'bg-sky-950/75 border-sky-500/50 text-sky-200' },
+    faveur: { label: '⚖️ Faveur', cls: 'bg-purple-950/75 border-purple-500/50 text-purple-200' },
+    rumeur: { label: '💬 Rumeur', cls: 'bg-emerald-950/75 border-emerald-500/50 text-emerald-200' }
+  };
+
   const uiState = {
     party: [],
     skirmish: null,
     diceFeed: [],
-    localRolls: []
+    localRolls: [],
+    nextSession: null,
+    projection: null,
+    lastOpenedProjKey: '',
+    whispers: [],
+    rewards: [],
+    clues: [],
+    clueFilter: 'all',
+    chest: { koku: 0, bu: 0, zeni: 0, items: [] }
   };
 
   let unsubs = [];
@@ -456,6 +471,223 @@
     return res;
   }
 
+  function renderNextSessionBanner() {
+    const el = document.getElementById('tl-next-session-banner');
+    if (!el) return;
+    const sess = uiState.nextSession;
+    if (!sess || !sess.active) {
+      el.classList.add('hidden');
+      return;
+    }
+    const fb = window.L5RFirebase;
+    const auth = fb?.getState?.();
+    const countdown = typeof fb?.computeSessionCountdownLabel === 'function'
+      ? fb.computeSessionCountdownLabel(sess.dateStr)
+      : '';
+    const rsvps = sess.rsvps && typeof sess.rsvps === 'object' ? Object.values(sess.rsvps) : [];
+    const yesNames = rsvps.filter(r => r?.status === 'yes').map(r => r.name);
+    const myRsvp = auth?.user ? rsvps.find(r => r && r.uid === auth.user.uid)?.status : null;
+
+    el.classList.remove('hidden');
+    el.innerHTML = `
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 rounded-full bg-amber-500 text-black font-imperial font-black text-[10px] uppercase">🗓️ Prochaine Session</span>
+            ${countdown ? `<span class="px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/50 text-emerald-300 font-mono font-bold text-[10px]">${escapeHtml(countdown)}</span>` : ''}
+          </div>
+          <div class="font-imperial font-extrabold text-sm text-amber-200">${escapeHtml(sess.fullLabel)}</div>
+          <div class="text-[11px] text-stone-300">✅ Confirmés (${yesNames.length}) : <b class="text-emerald-300">${escapeHtml(yesNames.join(', ') || '—')}</b>${sess.note ? ` • 📝 ${escapeHtml(sess.note)}` : ''}</div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <button type="button" data-tl-rsvp="yes" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-imperial font-bold cursor-pointer ${myRsvp === 'yes' ? 'bg-emerald-600 text-black border-emerald-400' : 'bg-emerald-950/60 hover:bg-emerald-900 border-emerald-600/50 text-emerald-200'}">✅ Présent</button>
+          <button type="button" data-tl-rsvp="late" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-imperial font-bold cursor-pointer ${myRsvp === 'late' ? 'bg-amber-500 text-black border-amber-300' : 'bg-amber-950/60 hover:bg-amber-900 border-amber-500/50 text-amber-200'}">⏱️ Retard</button>
+          <button type="button" data-tl-rsvp="no" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-imperial font-bold cursor-pointer ${myRsvp === 'no' ? 'bg-red-600 text-white border-red-400' : 'bg-red-950/60 hover:bg-red-900 border-red-600/50 text-red-200'}">❌ Absent</button>
+        </div>
+      </div>
+    `;
+    el.querySelectorAll('[data-tl-rsvp]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        fb?.setSessionRsvp?.(btn.getAttribute('data-tl-rsvp')).catch(() => {});
+      });
+    });
+  }
+
+  function openProjectionModal() {
+    const p = uiState.projection;
+    const modal = document.getElementById('tl-projection-modal');
+    const titleEl = document.getElementById('tl-proj-modal-title');
+    const imgEl = document.getElementById('tl-proj-modal-img');
+    const capEl = document.getElementById('tl-proj-modal-caption');
+    if (!modal || !p || !p.active) return;
+
+    if (titleEl) titleEl.textContent = p.title || 'Projection MJ';
+    if (imgEl) {
+      if (p.src) {
+        imgEl.src = p.src;
+        imgEl.alt = p.title || '';
+        imgEl.classList.remove('hidden');
+      } else {
+        imgEl.src = '';
+        imgEl.classList.add('hidden');
+      }
+    }
+    if (capEl) {
+      if (p.caption) {
+        capEl.textContent = p.caption;
+        capEl.classList.remove('hidden');
+      } else {
+        capEl.textContent = '';
+        capEl.classList.add('hidden');
+      }
+    }
+    modal.classList.remove('hidden');
+  }
+
+  function renderProjection() {
+    const banner = document.getElementById('tl-projection-banner');
+    const modal = document.getElementById('tl-projection-modal');
+    const p = uiState.projection;
+    if (!p || !p.active) {
+      banner?.classList.add('hidden');
+      modal?.classList.add('hidden');
+      uiState.lastOpenedProjKey = '';
+      return;
+    }
+    if (banner) {
+      banner.classList.remove('hidden');
+      banner.innerHTML = `
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-2 py-0.5 rounded-full bg-purple-600 text-white font-imperial font-bold text-[10px] shrink-0">📡 Projection MJ</span>
+          <span class="font-imperial font-bold text-amber-200 truncate">${escapeHtml(p.title || 'Illustration de scène')}</span>
+        </div>
+        <button type="button" id="tl-reopen-proj-btn" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-black font-imperial font-extrabold text-[11px] cursor-pointer shrink-0">
+          🖼️ Afficher en grand
+        </button>
+      `;
+      document.getElementById('tl-reopen-proj-btn')?.addEventListener('click', openProjectionModal);
+    }
+    const projKey = `${p.projectedAt || ''}|${p.title || ''}|${p.src || ''}`;
+    if (projKey !== uiState.lastOpenedProjKey) {
+      uiState.lastOpenedProjKey = projKey;
+      openProjectionModal();
+    }
+  }
+
+  function renderWhispers() {
+    const listEl = document.getElementById('tl-whispers-list');
+    const badgeEl = document.getElementById('tl-whispers-badge');
+    if (!listEl) return;
+    const msgs = uiState.whispers || [];
+    if (badgeEl) badgeEl.textContent = `${msgs.length} message(s)`;
+
+    if (!isLiveAuthorized()) {
+      listEl.innerHTML = '<div class="p-3 rounded-lg bg-black/40 border border-stone-800 text-[11px] text-stone-500 italic">Connectez-vous avec un compte approuvé pour échanger des billets secrets avec le Maître du Jeu.</div>';
+      return;
+    }
+    if (msgs.length === 0) {
+      listEl.innerHTML = '<div class="p-3 rounded-lg bg-black/40 border border-dashed border-stone-800 text-[11px] text-stone-400 italic">Aucun billet secret pour le moment. Vos échanges privés avec le MJ apparaîtront ici.</div>';
+      return;
+    }
+    listEl.innerHTML = msgs.map((m) => `
+      <div class="p-2.5 rounded-xl border ${m.senderIsGm ? 'bg-purple-950/40 border-purple-400/50 text-purple-100' : 'bg-amber-950/25 border-amber-500/35 text-amber-100'}">
+        <div class="flex items-center justify-between gap-2 text-[10px] mb-0.5">
+          <span class="font-imperial font-bold ${m.senderIsGm ? 'text-purple-300' : 'text-amber-300'}">${m.senderIsGm ? '👑 Maître du Jeu' : escapeHtml(m.senderName || 'Moi')}</span>
+          <span class="font-mono text-stone-500">${escapeHtml(formatRollTime(m.createdAt))}</span>
+        </div>
+        <div class="leading-snug">${escapeHtml(m.text)}</div>
+      </div>
+    `).join('');
+    listEl.scrollTop = listEl.scrollHeight;
+  }
+
+  function renderRewardsLog() {
+    const listEl = document.getElementById('tl-rewards-list');
+    const countEl = document.getElementById('tl-rewards-count');
+    const list = uiState.rewards || [];
+    if (countEl) countEl.textContent = `${list.length}`;
+    if (!listEl) return;
+    if (list.length === 0) {
+      listEl.innerHTML = '<div class="text-[11px] text-stone-500 italic">Aucune récompense distribuée pour le moment.</div>';
+      return;
+    }
+    listEl.innerHTML = list.slice(0, 8).map((rw) => {
+      const chips = [];
+      if (rw.xp) chips.push(`${rw.xp > 0 ? '+' : ''}${rw.xp} XP`);
+      if (rw.honor) chips.push(`${rw.honor > 0 ? '+' : ''}${rw.honor} Hon.`);
+      if (rw.glory) chips.push(`${rw.glory > 0 ? '+' : ''}${rw.glory} Glo.`);
+      if (rw.status) chips.push(`${rw.status > 0 ? '+' : ''}${rw.status} Stat.`);
+      return `
+        <div class="p-2 rounded-lg bg-emerald-950/20 border border-emerald-700/40 flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-bold text-emerald-300">${escapeHtml(chips.join(' • ') || 'Récompense')}</div>
+            <div class="text-[10px] text-stone-300 truncate">${escapeHtml(rw.reason || '')}</div>
+          </div>
+          <span class="text-[9px] text-stone-400 shrink-0">${escapeHtml((rw.targets || []).join(', ').slice(0, 26))}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderClues() {
+    const listEl = document.getElementById('tl-clues-list');
+    if (!listEl) return;
+    const auth = window.L5RFirebase?.getState?.();
+    const filtered = (uiState.clues || []).filter((c) => uiState.clueFilter === 'all' || c.category === uiState.clueFilter);
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<div class="p-4 rounded-xl bg-black/40 border border-dashed border-stone-800 text-center text-[11px] text-stone-500 italic">Aucun indice ou faveur enregistré dans cette catégorie.</div>';
+      return;
+    }
+    listEl.innerHTML = filtered.map((c) => {
+      const meta = CLUE_CATEGORY_META[c.category] || CLUE_CATEGORY_META.indice;
+      const canDelete = Boolean(auth?.isGm || (auth?.user && c.authorUid === auth.user.uid) || !isLiveAuthorized());
+      return `
+        <article class="p-3 rounded-xl bg-black/45 border border-stone-800 space-y-1">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0 flex-wrap">
+              <span class="px-1.5 py-0.5 rounded border text-[9px] font-bold shrink-0 ${meta.cls}">${meta.label}</span>
+              <span class="font-imperial font-bold text-xs text-amber-200 truncate">${escapeHtml(c.title)}</span>
+            </div>
+            ${canDelete ? `<button type="button" data-delete-clue="${escapeHtml(c.id)}" class="text-stone-500 hover:text-red-400 text-xs cursor-pointer shrink-0" title="Supprimer">✕</button>` : ''}
+          </div>
+          ${c.content ? `<p class="text-[11px] text-stone-300 leading-relaxed whitespace-pre-line">${escapeHtml(c.content)}</p>` : ''}
+          <div class="text-[9px] text-stone-500">Ajouté par ${escapeHtml(c.authorName || 'Samouraï')}</div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function renderPartyChest() {
+    const kokuEl = document.getElementById('tl-chest-koku');
+    const buEl = document.getElementById('tl-chest-bu');
+    const zeniEl = document.getElementById('tl-chest-zeni');
+    const listEl = document.getElementById('tl-chest-items-list');
+    const ch = uiState.chest || { koku: 0, bu: 0, zeni: 0, items: [] };
+    if (kokuEl) kokuEl.textContent = String(ch.koku || 0);
+    if (buEl) buEl.textContent = String(ch.bu || 0);
+    if (zeniEl) zeniEl.textContent = String(ch.zeni || 0);
+    if (!listEl) return;
+
+    const items = Array.isArray(ch.items) ? ch.items : [];
+    if (items.length === 0) {
+      listEl.innerHTML = '<div class="p-3 rounded-xl bg-black/40 border border-dashed border-stone-800 text-center text-[11px] text-stone-500 italic">Le coffre d\'escouade est vide. Ajoutez vos Doigts de Jade, lettres de créance ou reliques.</div>';
+      return;
+    }
+    listEl.innerHTML = items.map((it) => `
+      <div class="p-2.5 rounded-xl bg-black/45 border border-stone-800 flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="px-1.5 py-0.2 rounded bg-emerald-950 border border-emerald-600/50 text-emerald-300 font-mono font-bold text-[10px]">×${escapeHtml(it.qty || 1)}</span>
+            <span class="font-imperial font-bold text-amber-200 truncate">${escapeHtml(it.name)}</span>
+            <span class="text-[10px] text-stone-400">(${escapeHtml(it.holder || 'Coffre')})</span>
+          </div>
+          ${it.note ? `<div class="text-[10px] text-stone-400 mt-0.5">${escapeHtml(it.note)}</div>` : ''}
+        </div>
+        <button type="button" data-delete-chest-item="${escapeHtml(it.id)}" class="text-stone-500 hover:text-red-400 text-xs cursor-pointer shrink-0" title="Retirer l'objet">✕</button>
+      </div>
+    `).join('');
+  }
+
   async function bindLiveSubscriptions() {
     renderStatusBanner();
     const fb = window.L5RFirebase;
@@ -464,12 +696,18 @@
       renderPublicSkirmish();
       renderPublicParty();
       renderDiceFeed();
+      renderNextSessionBanner();
+      renderProjection();
+      renderWhispers();
+      renderRewardsLog();
+      renderClues();
+      renderPartyChest();
       return;
     }
     if (subscribed) return;
     subscribed = true;
 
-    const [uParty, uSkirmish, uDice] = await Promise.all([
+    const [uParty, uSkirmish, uDice, uSess, uProj, uWhisp, uRew, uClues, uChest] = await Promise.all([
       fb.subscribePublicParty((partyList) => {
         uiState.party = partyList || [];
         renderPublicParty();
@@ -483,9 +721,33 @@
         uiState.diceFeed = feedList || [];
         renderDiceFeed();
         renderStatusBanner();
-      }, 30)
+      }, 30),
+      fb.subscribeNextSession ? fb.subscribeNextSession((sess) => {
+        uiState.nextSession = sess;
+        renderNextSessionBanner();
+      }) : Promise.resolve(() => {}),
+      fb.subscribeProjection ? fb.subscribeProjection((proj) => {
+        uiState.projection = proj;
+        renderProjection();
+      }) : Promise.resolve(() => {}),
+      fb.subscribeMyWhispers ? fb.subscribeMyWhispers((msgs) => {
+        uiState.whispers = msgs || [];
+        renderWhispers();
+      }) : Promise.resolve(() => {}),
+      fb.subscribeRewardsLog ? fb.subscribeRewardsLog((list) => {
+        uiState.rewards = list || [];
+        renderRewardsLog();
+      }, 12) : Promise.resolve(() => {}),
+      fb.subscribeClues ? fb.subscribeClues((list) => {
+        uiState.clues = list || [];
+        renderClues();
+      }) : Promise.resolve(() => {}),
+      fb.subscribePartyChest ? fb.subscribePartyChest((chest) => {
+        uiState.chest = chest || { koku: 0, bu: 0, zeni: 0, items: [] };
+        renderPartyChest();
+      }) : Promise.resolve(() => {})
     ]);
-    unsubs.push(uParty, uSkirmish, uDice);
+    unsubs.push(uParty, uSkirmish, uDice, uSess, uProj, uWhisp, uRew, uClues, uChest);
   }
 
   function initTableLivePage() {
@@ -494,6 +756,12 @@
     renderPublicSkirmish();
     renderPublicParty();
     renderDiceFeed();
+    renderNextSessionBanner();
+    renderProjection();
+    renderWhispers();
+    renderRewardsLog();
+    renderClues();
+    renderPartyChest();
     bindLiveSubscriptions();
 
     document.getElementById('tl-dice-roll-btn')?.addEventListener('click', () => executeLiveTableRoll());
@@ -517,6 +785,137 @@
         renderDiceFeed();
       } catch (err) {
         alert(err?.message || 'Impossible de vider le fil de dés.');
+      }
+    });
+
+    // Projection modal close
+    const projModal = document.getElementById('tl-projection-modal');
+    document.getElementById('tl-proj-modal-close')?.addEventListener('click', () => projModal?.classList.add('hidden'));
+    projModal?.addEventListener('click', (e) => { if (e.target === projModal) projModal.classList.add('hidden'); });
+
+    // Billets Secrets (PJ → MJ)
+    const sendPlayerWhisper = async () => {
+      const inp = document.getElementById('tl-whisper-input');
+      const txt = String(inp?.value || '').trim();
+      if (!txt) return;
+      if (!isLiveAuthorized()) {
+        window.L5RFirebase?.openAccountModal?.();
+        return;
+      }
+      try {
+        await window.L5RFirebase.sendWhisper(null, txt);
+        if (inp) inp.value = '';
+      } catch (err) {
+        alert(err?.message || 'Impossible d\'envoyer le billet secret.');
+      }
+    };
+    document.getElementById('tl-whisper-send-btn')?.addEventListener('click', sendPlayerWhisper);
+    document.getElementById('tl-whisper-input')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); sendPlayerWhisper(); }
+    });
+
+    // Carnet d'Indices
+    document.querySelectorAll('[data-clue-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        uiState.clueFilter = btn.getAttribute('data-clue-filter') || 'all';
+        document.querySelectorAll('[data-clue-filter]').forEach((b) => {
+          b.classList.toggle('bg-amber-600', b === btn);
+          b.classList.toggle('text-black', b === btn);
+          b.classList.toggle('font-bold', b === btn);
+        });
+        renderClues();
+      });
+    });
+
+    document.getElementById('tl-clue-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const cat = document.getElementById('tl-clue-cat')?.value || 'indice';
+      const titleEl = document.getElementById('tl-clue-title');
+      const contentEl = document.getElementById('tl-clue-content');
+      const title = String(titleEl?.value || '').trim();
+      const content = String(contentEl?.value || '').trim();
+      if (!title) return;
+      if (isLiveAuthorized() && window.L5RFirebase?.saveClue) {
+        try {
+          await window.L5RFirebase.saveClue({ category: cat, title, content });
+          if (titleEl) titleEl.value = '';
+          if (contentEl) contentEl.value = '';
+        } catch (err) {
+          alert(err?.message || 'Erreur ajout indice.');
+        }
+      } else {
+        uiState.clues.unshift({ id: `loc_cl_${Date.now()}`, category: cat, title, content, authorName: 'Local', createdAt: new Date().toISOString() });
+        if (titleEl) titleEl.value = '';
+        if (contentEl) contentEl.value = '';
+        renderClues();
+      }
+    });
+
+    // Coffre & Bourse d'Escouade
+    document.getElementById('tl-chest-item-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nameEl = document.getElementById('tl-item-name');
+      const qtyEl = document.getElementById('tl-item-qty');
+      const holderEl = document.getElementById('tl-item-holder');
+      const noteEl = document.getElementById('tl-item-note');
+      const name = String(nameEl?.value || '').trim();
+      const qty = Math.max(1, parseInt(qtyEl?.value, 10) || 1);
+      const holder = String(holderEl?.value || 'Coffre commun').trim();
+      const note = String(noteEl?.value || '').trim();
+      if (!name) return;
+      if (isLiveAuthorized() && window.L5RFirebase?.savePartyChestItem) {
+        try {
+          await window.L5RFirebase.savePartyChestItem({ name, qty, holder, note });
+          if (nameEl) nameEl.value = '';
+          if (qtyEl) qtyEl.value = '1';
+          if (noteEl) noteEl.value = '';
+        } catch (err) {
+          alert(err?.message || 'Erreur ajout objet.');
+        }
+      } else {
+        uiState.chest.items.push({ id: `loc_it_${Date.now()}`, name, qty, holder, note });
+        if (nameEl) nameEl.value = '';
+        if (qtyEl) qtyEl.value = '1';
+        if (noteEl) noteEl.value = '';
+        renderPartyChest();
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      const coinBtn = e.target.closest('[data-coin-delta]');
+      if (coinBtn) {
+        const [coin, deltaStr] = String(coinBtn.getAttribute('data-coin-delta') || '').split(':');
+        const delta = parseInt(deltaStr, 10) || 0;
+        if (['koku', 'bu', 'zeni'].includes(coin)) {
+          const nextVal = Math.max(0, (parseInt(uiState.chest[coin], 10) || 0) + delta);
+          uiState.chest[coin] = nextVal;
+          renderPartyChest();
+          if (isLiveAuthorized() && window.L5RFirebase?.updatePartyChestCoins) {
+            window.L5RFirebase.updatePartyChestCoins({ [coin]: nextVal }).catch(() => {});
+          }
+        }
+        return;
+      }
+      const delClueBtn = e.target.closest('[data-delete-clue]');
+      if (delClueBtn) {
+        const id = delClueBtn.getAttribute('data-delete-clue');
+        if (isLiveAuthorized() && window.L5RFirebase?.deleteClue) {
+          window.L5RFirebase.deleteClue(id).catch(() => {});
+        } else {
+          uiState.clues = uiState.clues.filter(c => c.id !== id);
+          renderClues();
+        }
+        return;
+      }
+      const delItemBtn = e.target.closest('[data-delete-chest-item]');
+      if (delItemBtn) {
+        const id = delItemBtn.getAttribute('data-delete-chest-item');
+        if (isLiveAuthorized() && window.L5RFirebase?.deletePartyChestItem) {
+          window.L5RFirebase.deletePartyChestItem(id).catch(() => {});
+        } else {
+          uiState.chest.items = uiState.chest.items.filter(it => it.id !== id);
+          renderPartyChest();
+        }
       }
     });
 
