@@ -807,10 +807,16 @@
             state.currentVotes = { ...own.votes };
           }
           hasHydratedOwnCloudVote = true;
-        } else if (!state.currentName.trim() && s.user.displayName) {
-          state.currentName = s.isGm ? 'Maître du Jeu' : s.user.displayName;
-          state.currentClan = s.isGm ? 'imperial' : state.currentClan;
-          hasHydratedOwnCloudVote = true;
+        } else if (!state.currentName.trim()) {
+          if (s.invitedProfile?.samuraiName) {
+            state.currentName = s.invitedProfile.samuraiName;
+            if (CLAN_BADGE_META[s.invitedProfile.clan]) state.currentClan = s.invitedProfile.clan;
+            hasHydratedOwnCloudVote = true;
+          } else if (s.user.displayName) {
+            state.currentName = s.isGm ? 'Maître du Jeu' : s.user.displayName;
+            state.currentClan = s.isGm ? 'imperial' : state.currentClan;
+            hasHydratedOwnCloudVote = true;
+          }
         }
       }
 

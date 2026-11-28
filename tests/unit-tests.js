@@ -1657,6 +1657,26 @@
   });
 
   // ===========================================================================
+  // 23. ESPACES PJ PRÉ-APPROUVÉS & CLÉS D'INVITATION (js/firebase-service.js)
+  // ===========================================================================
+  describe("23. Espaces PJ Pré-Approuvés & Clés d'Invitation (js/firebase-service.js)", function () {
+    it("emailToFirebaseKey et buildInvitedPlayerEntry normalisent les invitations sans points interdits", function () {
+      assertEqual(firebaseSvc.emailToFirebaseKey("  Test.User@Example.COM "), "test,user@example,com");
+      const inv = firebaseSvc.buildInvitedPlayerEntry({
+        email: "Samourai.Test@Gmail.com",
+        samuraiName: "Tsuruchi Akira",
+        clan: "MANTE",
+        school: "Archer Tsuruchi"
+      });
+      assertEqual(inv.email, "samourai.test@gmail.com");
+      assertEqual(inv.emailKey, "samourai,test@gmail,com");
+      assertEqual(inv.samuraiName, "Tsuruchi Akira");
+      assertEqual(inv.clan, "mante");
+      assertEqual(inv.school, "Archer Tsuruchi");
+    });
+  });
+
+  // ===========================================================================
   // RAPPORT D'EXÉCUTION (NODE.JS & NAVIGATEUR)
   // ===========================================================================
   const totalPassed = suites.reduce((acc, s) => acc + s.passed, 0);

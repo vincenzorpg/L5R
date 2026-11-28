@@ -645,6 +645,28 @@
     };
   }
 
+  /**
+   * Convertit une adresse e-mail en clé Firebase RTDB (compatible avec `.toLowerCase().replace('.', ',')`).
+   */
+  function emailToFirebaseKey(email) {
+    return String(email || '').trim().toLowerCase().replace(/\./g, ',');
+  }
+
+  function buildInvitedPlayerEntry(input) {
+    const p = input && typeof input === 'object' ? input : {};
+    const email = String(p.email || '').trim().toLowerCase();
+    const emailKey = emailToFirebaseKey(email);
+    return stripUndefinedDeep({
+      email,
+      emailKey,
+      samuraiName: String(p.samuraiName || p.name || 'Samouraï').trim().slice(0, 60),
+      clan: String(p.clan || 'crabe').trim().toLowerCase(),
+      school: String(p.school || '').trim().slice(0, 80),
+      welcomeNote: String(p.welcomeNote || '').trim().slice(0, 240),
+      invitedAt: p.invitedAt || new Date().toISOString()
+    });
+  }
+
   // ===========================================================================
   // 2. SERVICE CLIENT FIREBASE (NAVIGATEUR UNIQUEMENT)
   // ===========================================================================
@@ -662,6 +684,8 @@
     isGm: false,
     memberStatus: null, // null | 'pending' | 'approved' | 'revoked'
     isApproved: false,
+    invitedProfile: null,
+    invitedPlayers: {},
     cloudCharacters: {},
     campaignMembers: {}
   };
@@ -706,6 +730,8 @@
       isGm: runtimeState.isGm,
       memberStatus: runtimeState.memberStatus,
       isApproved: runtimeState.isApproved,
+      invitedProfile: runtimeState.invitedProfile ? { ...runtimeState.invitedProfile } : null,
+      invitedPlayers: { ...runtimeState.invitedPlayers },
       cloudCharacters: { ...runtimeState.cloudCharacters },
       campaignMembers: { ...runtimeState.campaignMembers }
     };
@@ -812,6 +838,8 @@
       runtimeState.user = user || null;
       runtimeState.cloudCharacters = {};
       runtimeState.campaignMembers = {};
+      runtimeState.invitedProfile = null;
+      runtimeState.invitedPlayers = {};
       runtimeState.memberStatus = null;
       runtimeState.isGm = false;
       runtimeState.isApproved = false;
@@ -862,24 +890,57 @@
       });
       activeUnsubs.push(unsubChars);
 
-      // 4. Écouter le statut membre de la table
+      // 4. Écouter le statut membre de la table & auto-approuver les Espaces PJ invités
       if (!runtimeState.isGm) {
+        let invited = null;
+        if (user.email) {
+          try {
+            const invSnap = await dbMod.get(dbMod.ref(db, `config/invitedPlayers/${emailToFirebaseKey(user.email)}`));
+            if (invSnap.exists()) {
+              invited = invSnap.val();
+              runtimeState.invitedProfile = invited;
+            }
+          } catch (_) {}
+        }
+
         const memRef = dbMod.ref(db, `campaign/members/${user.uid}`);
+        let autoApproveTried = false;
         const unsubMem = dbMod.onValue(memRef, (snap) => {
           const val = snap.exists() ? snap.val() : null;
           runtimeState.memberStatus = val?.status || null;
           runtimeState.isApproved = runtimeState.memberStatus === 'approved';
+          if (invited && !autoApproveTried && runtimeState.memberStatus !== 'approved' && runtimeState.memberStatus !== 'revoked') {
+            autoApproveTried = true;
+            dbMod.set(memRef, stripUndefinedDeep({
+              uid: user.uid,
+              displayName: invited.samuraiName || user.displayName || user.email?.split('@')[0] || 'Samouraï',
+              samuraiName: invited.samuraiName || '',
+              clan: invited.clan || '',
+              school: invited.school || '',
+              email: user.email || '',
+              photoURL: user.photoURL || '',
+              status: 'approved',
+              autoApprovedAt: new Date().toISOString()
+            })).catch(() => {});
+          }
           emitStateChange();
         }, () => {});
         activeUnsubs.push(unsubMem);
       } else {
-        // Le MJ écoute toute la liste des membres (demandes en attente + membres approuvés)
+        // Le MJ écoute toute la liste des membres + les Espaces PJ pré-approuvés
         const allMemRef = dbMod.ref(db, 'campaign/members');
         const unsubAllMem = dbMod.onValue(allMemRef, (snap) => {
           runtimeState.campaignMembers = snap.exists() ? (snap.val() || {}) : {};
           emitStateChange();
         }, () => {});
         activeUnsubs.push(unsubAllMem);
+
+        const invListRef = dbMod.ref(db, 'config/invitedPlayers');
+        const unsubInvList = dbMod.onValue(invListRef, (snap) => {
+          runtimeState.invitedPlayers = snap.exists() ? (snap.val() || {}) : {};
+          emitStateChange();
+        }, () => {});
+        activeUnsubs.push(unsubInvList);
       }
 
       emitStateChange();
@@ -946,6 +1007,24 @@
       reviewedAt: new Date().toISOString(),
       reviewedBy: runtimeState.user.uid
     });
+  }
+
+  async function saveInvitedPlayerSpace(input) {
+    const { db, dbMod } = await ensureReadySdk();
+    if (!runtimeState.isGm) throw new Error('Action réservée au Maître du Jeu.');
+    const entry = buildInvitedPlayerEntry(input);
+    if (!entry.email || !entry.email.includes('@')) throw new Error('Adresse e-mail invalide.');
+    await dbMod.set(dbMod.ref(db, `config/invitedPlayers/${entry.emailKey}`), entry);
+    return entry;
+  }
+
+  async function removeInvitedPlayerSpace(emailOrKey) {
+    const { db, dbMod } = await ensureReadySdk();
+    if (!runtimeState.isGm) throw new Error('Action réservée au Maître du Jeu.');
+    const key = emailToFirebaseKey(emailOrKey);
+    if (!key) return false;
+    await dbMod.remove(dbMod.ref(db, `config/invitedPlayers/${key}`));
+    return true;
   }
 
   async function saveCharacterToCloud(charData) {
@@ -1752,9 +1831,30 @@
 
     const membersList = Object.values(runtimeState.campaignMembers || {});
     const pendingCount = membersList.filter(m => m?.status === 'pending').length;
+    const invitedList = Object.values(runtimeState.invitedPlayers || {});
+    const rootPfx = /\/(aides|clans|campagne|admin)\//.test(window.location.pathname) ? '../' : './';
+
+    const pjSpaceHtml = (!runtimeState.isGm && (runtimeState.isApproved || runtimeState.invitedProfile)) ? `
+      <div class="p-3.5 rounded-xl bg-gradient-to-br from-emerald-950/35 via-black/60 to-amber-950/25 border border-emerald-500/45 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="font-imperial font-bold text-xs text-emerald-300">
+            🏯 Mon Espace PJ${runtimeState.invitedProfile?.samuraiName ? ` — ${escapeHtml(runtimeState.invitedProfile.samuraiName)}` : ''}
+          </div>
+          ${runtimeState.invitedProfile?.clan ? `<span class="px-2 py-0.5 rounded bg-black/60 border border-amber-500/40 text-amber-200 text-[10px] uppercase font-imperial">${escapeHtml(runtimeState.invitedProfile.clan)}</span>` : ''}
+        </div>
+        <p class="text-[11px] text-stone-300">
+          ${runtimeState.invitedProfile?.school ? `<b>${escapeHtml(runtimeState.invitedProfile.school)}</b> • ` : ''}Accès direct activé pour toute la campagne temps réel :
+        </p>
+        <div class="grid grid-cols-3 gap-1.5 text-[11px] font-imperial font-bold">
+          <a href="${rootPfx}createcharacter.html" class="px-2 py-2 rounded-lg bg-red-950/70 hover:bg-red-900 border border-red-500/45 text-red-100 text-center transition">⚔️ Ma Fiche</a>
+          <a href="${rootPfx}table-live.html" class="px-2 py-2 rounded-lg bg-purple-950/70 hover:bg-purple-900 border border-purple-500/45 text-purple-100 text-center transition">卓 Table Live</a>
+          <a href="${rootPfx}sessions.html" class="px-2 py-2 rounded-lg bg-emerald-950/70 hover:bg-emerald-900 border border-emerald-500/45 text-emerald-100 text-center transition">暦 Doodle</a>
+        </div>
+      </div>
+    ` : '';
 
     const gmPanelHtml = runtimeState.isGm ? `
-      <div class="p-3.5 rounded-xl bg-amber-950/20 border border-amber-500/40 space-y-2.5">
+      <div class="p-3.5 rounded-xl bg-amber-950/20 border border-amber-500/40 space-y-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <h3 class="font-imperial font-bold text-xs text-amber-300">👥 Membres de la Table (${membersList.length})</h3>
           <div class="flex items-center gap-1.5">
@@ -1765,12 +1865,12 @@
           </div>
         </div>
         ${membersList.length === 0
-          ? `<div class="text-[11px] text-stone-400 italic">Aucun joueur n'a encore demandé à rejoindre la table.</div>`
-          : `<div class="space-y-1.5 max-h-48 overflow-y-auto">
+          ? `<div class="text-[11px] text-stone-400 italic">Aucun joueur ne s'est encore connecté à la table.</div>`
+          : `<div class="space-y-1.5 max-h-40 overflow-y-auto">
               ${membersList.map((m) => `
                 <div class="p-2 rounded-lg bg-black/55 border border-stone-800 flex items-center justify-between gap-2">
                   <div class="min-w-0">
-                    <div class="font-bold text-stone-200 truncate">${escapeHtml(m.displayName || m.email || m.uid)}</div>
+                    <div class="font-bold text-stone-200 truncate">${escapeHtml(m.samuraiName || m.displayName || m.email || m.uid)}</div>
                     <div class="text-[10px] text-stone-400 truncate">${escapeHtml(m.email || '')} • <b>${m.status === 'approved' ? '✅ Approuvé' : (m.status === 'pending' ? '⏳ En attente' : '🚫 Révoqué')}</b></div>
                   </div>
                   <div class="flex items-center gap-1 shrink-0">
@@ -1783,6 +1883,40 @@
               `).join('')}
             </div>`
         }
+
+        <div class="pt-2.5 border-t border-amber-500/25 space-y-2">
+          <div class="font-imperial font-bold text-[11px] text-emerald-300">🏯 Espaces PJ Pré-Approuvés (${invitedList.length})</div>
+          ${invitedList.length > 0 ? `
+            <div class="space-y-1 max-h-32 overflow-y-auto">
+              ${invitedList.map((inv) => `
+                <div class="px-2 py-1.5 rounded bg-black/50 border border-stone-800 flex items-center justify-between gap-2 text-[10px]">
+                  <div class="min-w-0">
+                    <b class="text-amber-200">${escapeHtml(inv.samuraiName)}</b> <span class="text-stone-400">(${escapeHtml(inv.clan || '')})</span>
+                    <div class="text-stone-500 truncate">${escapeHtml(inv.email)}</div>
+                  </div>
+                  <button type="button" data-gm-remove-invite="${escapeHtml(inv.emailKey || inv.email)}" class="text-stone-500 hover:text-red-400 cursor-pointer shrink-0" title="Retirer l'invitation">✕</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : `<div class="text-[10px] text-stone-400 italic">Ajoutez les e-mails de vos joueurs ci-dessous pour pré-créer leur espace PJ (accès auto dès la 1re connexion).</div>`}
+          <form id="l5r-gm-invite-form" class="grid grid-cols-12 gap-1.5 text-[11px]">
+            <input id="l5r-inv-email" type="email" required placeholder="E-mail du joueur" class="col-span-6 rounded bg-black/70 border border-stone-700 px-2 py-1 text-stone-200" />
+            <input id="l5r-inv-name" type="text" required placeholder="Nom PJ (ex: Akira)" class="col-span-4 rounded bg-black/70 border border-stone-700 px-2 py-1 text-amber-200" />
+            <select id="l5r-inv-clan" class="col-span-2 rounded bg-black/70 border border-stone-700 px-1 py-1 text-stone-200">
+              <option value="crabe">蟹</option>
+              <option value="dragon">龍</option>
+              <option value="mante">螳</option>
+              <option value="grue">鶴</option>
+              <option value="lion">獅</option>
+              <option value="phenix">鳳</option>
+              <option value="scorpion">蠍</option>
+              <option value="licorne">麒</option>
+            </select>
+            <button type="submit" class="col-span-12 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-imperial font-bold text-[10px] cursor-pointer transition">
+              + Pré-créer / Mettre à jour cet Espace PJ
+            </button>
+          </form>
+        </div>
       </div>
     ` : '';
 
@@ -1816,6 +1950,8 @@
           <div>${roleBadgeHtml}</div>
         </div>
       </div>
+
+      ${pjSpaceHtml}
 
       ${joinCampaignHtml}
 
@@ -1875,6 +2011,30 @@
           setModalMessage(nextStatus === 'approved' ? 'Joueur approuvé pour la Table de Campagne !' : 'Accès du joueur révoqué.');
         } catch (err) {
           setModalMessage(err?.message || 'Erreur de mise à jour du membre.', true);
+        }
+      });
+    });
+
+    body.querySelector('#l5r-gm-invite-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = body.querySelector('#l5r-inv-email')?.value || '';
+      const samuraiName = body.querySelector('#l5r-inv-name')?.value || '';
+      const clan = body.querySelector('#l5r-inv-clan')?.value || 'crabe';
+      try {
+        await saveInvitedPlayerSpace({ email, samuraiName, clan });
+        setModalMessage(`Espace PJ « ${samuraiName} » pré-approuvé dans Firebase !`);
+      } catch (err) {
+        setModalMessage(err?.message || 'Erreur lors de la création de l\'espace PJ.', true);
+      }
+    });
+
+    body.querySelectorAll('[data-gm-remove-invite]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await removeInvitedPlayerSpace(btn.getAttribute('data-gm-remove-invite'));
+          setModalMessage('Invitation retirée.');
+        } catch (err) {
+          setModalMessage(err?.message || 'Erreur suppression invitation.', true);
         }
       });
     });
@@ -1945,6 +2105,8 @@
     applyXpRewardToCharacter,
     formatCluesList,
     normalizePartyChest,
+    emailToFirebaseKey,
+    buildInvitedPlayerEntry,
     init: loadFirebaseSdk,
     getState,
     subscribe,
@@ -1954,6 +2116,8 @@
     signOut,
     requestCampaignAccess,
     approveCampaignMember,
+    saveInvitedPlayerSpace,
+    removeInvitedPlayerSpace,
     saveCharacterToCloud,
     deleteCharacterFromCloud,
     setCharacterCampaignActive,
