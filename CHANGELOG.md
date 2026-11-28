@@ -6,6 +6,15 @@ Le format est inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ---
 
+## [1.44.1] — 2026-11-28
+
+### 🐛 Corrigé
+- **Persistance de session Firebase Auth au rafraîchissement (`js/firebase-service.js`, `js/navbar.js`, `sw.js`)** :
+  - Correction d'une condition de course au chargement : `js/firebase-service.js` (injecté dynamiquement par `js/navbar.js` après `DOMContentLoaded`) écoutait uniquement l'événement `DOMContentLoaded` déjà passé et n'initialisait donc pas automatiquement `onAuthStateChanged` au rafraîchissement (`F5`) tant que l'utilisateur ne rouvrait pas la modale Compte.
+  - Chargement strictement séquentiel de `js/firebase-config.js` puis `js/firebase-service.js` (`async = false` + chaînage `onload`) et appel explicite à `setPersistence(auth, browserLocalPersistence)` lors de l'initialisation du SDK Firebase Auth.
+
+---
+
 ## [1.44.0] — 2026-11-28
 
 ### ✨ Ajouté

@@ -1,6 +1,6 @@
 {
-  "version": "1.44.0",
-  "tag": "v1.44.0",
+  "version": "1.44.1",
+  "tag": "v1.44.1",
   "date": "2026-11-28",
-  "notes": "Pack Next-Gen Live : Ambiance sonore & bruitages synchronisés MJ → PJs, alertes visuelles/sonores (Mon Tour, Billet Secret, Projection), Carte de Rokugan Vivante (pion Escouade + marqueurs secrets révélables) et Bestiaire MJ personnalisé dans le Cloud"
+  "notes": "Correctif persistance de session Firebase : restauration automatique de la connexion après rafraîchissement (F5) et chargement séquentiel garanti du SDK Firebase"
 }
