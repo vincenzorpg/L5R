@@ -895,6 +895,11 @@
 
         const app = appMod.getApps().length > 0 ? appMod.getApps()[0] : appMod.initializeApp(cfg);
         const auth = authMod.getAuth(app);
+        if (typeof authMod.setPersistence === 'function' && authMod.browserLocalPersistence) {
+          try {
+            await authMod.setPersistence(auth, authMod.browserLocalPersistence);
+          } catch (_) {}
+        }
         const db = dbMod.getDatabase(app);
 
         sdk = { app, auth, db, authMod, dbMod };
@@ -2272,9 +2277,25 @@
   }
 
   if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-    window.addEventListener('DOMContentLoaded', () => {
+    const bootFirebase = () => {
+      if (!getConfig()) {
+        let tries = 0;
+        const timer = setInterval(() => {
+          tries++;
+          if (getConfig() || tries >= 40) {
+            clearInterval(timer);
+            loadFirebaseSdk();
+          }
+        }, 50);
+        return;
+      }
       loadFirebaseSdk();
-    });
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootFirebase);
+    } else {
+      bootFirebase();
+    }
   }
 
   const api = {

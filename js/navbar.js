@@ -909,17 +909,24 @@
   function ensureFirebaseScripts() {
     if (window.L5RFirebase) return;
     const loadedSrcs = Array.from(document.querySelectorAll('script[src]')).map((s) => s.getAttribute('src') || '');
-    if (!loadedSrcs.some((src) => src.includes('firebase-config.js'))) {
+    const injectService = () => {
+      if (window.L5RFirebase) return;
+      if (!Array.from(document.querySelectorAll('script[src]')).some((s) => (s.getAttribute('src') || '').includes('firebase-service.js'))) {
+        const svc = document.createElement('script');
+        svc.src = `${rootPrefix}js/firebase-service.js`;
+        svc.async = false;
+        document.head.appendChild(svc);
+      }
+    };
+    if (!loadedSrcs.some((src) => src.includes('firebase-config.js')) && !window.L5R_FIREBASE_CONFIG) {
       const cfg = document.createElement('script');
       cfg.src = `${rootPrefix}js/firebase-config.js`;
-      cfg.defer = true;
+      cfg.async = false;
+      cfg.onload = injectService;
+      cfg.onerror = injectService;
       document.head.appendChild(cfg);
-    }
-    if (!loadedSrcs.some((src) => src.includes('firebase-service.js'))) {
-      const svc = document.createElement('script');
-      svc.src = `${rootPrefix}js/firebase-service.js`;
-      svc.defer = true;
-      document.head.appendChild(svc);
+    } else {
+      injectService();
     }
   }
 
