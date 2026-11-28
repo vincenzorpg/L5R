@@ -428,8 +428,8 @@
     const isSecretGm = Boolean(s?.isGm && secretEl?.checked);
     const label = String(overrideLabel || labelInput?.value || `Jet ${res.rawFormula}`).trim();
 
-    // Trouver le nom du personnage actif s'il existe dans le Dojo local
-    let charName = '';
+    // Trouver le nom du personnage actif (Dojo local ou Espace PJ invité)
+    let charName = s?.invitedProfile?.samuraiName || '';
     try {
       const draftRaw = localStorage.getItem('l5r_current_character_draft_v4');
       if (draftRaw) {

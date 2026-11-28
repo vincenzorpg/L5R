@@ -6,6 +6,17 @@ Le format est inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ---
 
+## [1.43.0] — 2026-11-28
+
+### ✨ Ajouté
+- **Espaces PJ Pré-Approuvés & Auto-Approbation Confidentielle (`database.rules.json`, `js/firebase-service.js`, `js/sessions.js`, `js/table-live.js`, `sw.js`, `tests/unit-tests.js`)** :
+  - **Invitations privées dans Firebase (`/config/invitedPlayers/$emailKey`)** : Aucune adresse e-mail de joueur n'est stockée dans le dépôt GitHub public ; le MJ pré-crée ou gère les espaces PJ depuis le panneau Compte (e-mail, nom du samouraï, clan).
+  - **Auto-approbation instantanée à la 1re connexion** : Dès qu'un joueur invité se connecte (Google ou E-mail/Mot de passe), son compte est automatiquement validé (`status: 'approved'`) sans attente de validation manuelle (tout en préservant le pouvoir de révocation du MJ).
+  - **Espace PJ personnalisé** : Carte dédiée *« 🏯 Mon Espace PJ »* dans la modale Compte avec raccourcis directs vers *La Forge*, *La Table Live* et le *Doodle 2027*, pré-sélection automatique du samouraï/clan dans le Doodle et nom de samouraï pré-rempli dans le fil de dés.
+  - **Tests unitaires** : Ajout de la **Suite 23** (`emailToFirebaseKey`, `buildInvitedPlayerEntry`) dans `tests/unit-tests.js`.
+
+---
+
 ## [1.42.0] — 2026-11-28
 
 ### ✨ Ajouté
