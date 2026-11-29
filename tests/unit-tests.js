@@ -1751,6 +1751,12 @@
       assertEqual(npc.armorTN, 25);
       assertEqual(npc.reduction, 4);
       assertEqual(firebaseSvc.normalizeCustomNpcPreset({ name: "   " }), null, "Nom vide rejeté");
+
+      // Garde-fou anti-spoiler : tout PNJ issu d'un scénario (Sc. ou Acte) doit être gmOnly: true
+      const leakedScenarioNpcs = (gm.ENEMY_PRESETS || []).filter(
+        (p) => /\((?:Sc\.|Acte\s*\d+)/i.test(p.name) && !p.gmOnly
+      );
+      assertEqual(leakedScenarioNpcs.length, 0, "Aucun PNJ de scénario ne doit être exposé sans gmOnly: true");
     });
   });
 

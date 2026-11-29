@@ -12,7 +12,10 @@ Le format est inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - **Refonte Complète du Moteur Audio — Lecteur YouTube Synchronisé & SFX Cinéma (`js/audio-engine.js`, `js/firebase-service.js`, `ecran-mj.html`, `js/gm-screen.js`, `table-live.html`, `js/table-live.js`, `sw.js`, `tests/unit-tests.js`)** :
   - **Lecteur YouTube IFrame API synchronisé MJ → PJs** : 6 presets d'ambiances japonaises L5R vérifiés (*Cour Impériale Koto/Shakuhachi*, *Bataille Taiko*, *Pluie sur le Temple*, *Auberge & Brasero*, *Outremonde / Gashadokuro*, *Forêt Hantée*) + champ libre pour coller n'importe quel lien ou ID YouTube, contrôle Lecture/Pause/Stop/Volume côté MJ et volume individuel côté joueur sur *La Table Live*.
   - **Bruitages Cinéma Haute Fidélité avec Réverbération à Convolution (`js/audio-engine.js`)** : Refonte totale des 4 bruitages 1-clic (*🔔 Gong Impérial* multi-partiels bronze, *⚔️ Katana* frottement fourreau + acier, *⚡ Orage* éclair + grondement montagneux, *🥁 Taiko* Odaiko + bachi) et de la clochette pentatonique de temple (*Furin*) pour les alertes *Mon Tour* / *Billet Secret*.
-  - **Tests unitaires** : Extension de la **Suite 24** couvrant `extractYouTubeVideoId`, le catalogue de 6 presets YouTube L5R et la normalisation Firebase (`youtubeId`, `playing`, `taiko`).
+  - **Tests unitaires** : Extension de la **Suite 24** couvrant `extractYouTubeVideoId`, le catalogue de 6 presets YouTube L5R, la normalisation Firebase (`youtubeId`, `playing`, `taiko`) et un garde-fou anti-spoiler vérifiant que tout PNJ de scénario porte `gmOnly: true`.
+
+### 🐛 Corrigé
+- **Anti-spoiler Bestiaire d'Escarmouche (`js/gm-screen.js`)** : Ajout du drapeau `gmOnly: true` sur les 3 adversaires de l'Acte 11 (*Marionnette sans bouche*, *Archer corrompu*, *Bunzo, Faux Moine*) et masquage du Bestiaire personnalisé MJ tant que le mode MJ n'est pas déverrouillé.
 
 ---
 

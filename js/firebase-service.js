@@ -1074,6 +1074,11 @@
 
   async function signOut() {
     const { auth, authMod } = await ensureReadySdk();
+    try {
+      sessionStorage.removeItem('l5r_maho_unlocked');
+      localStorage.removeItem('l5r_gm_secrets_unlocked');
+    } catch (_) {}
+    applyGmSecretsUnlock(false);
     return authMod.signOut(auth);
   }
 

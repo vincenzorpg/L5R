@@ -58,9 +58,9 @@
     { name: 'Shikageko / Murai (Sc.2 — Boss Acte II)', gmOnly: true, initFormula: '7g4', armorTN: 25, reduction: 4, earth: 3, attack: '8g4', damage: '4g3', notes: '2 att./round • Peur 3 (ND 20) • Poison (End. ND 15 ou -1g0) • ND chute à 15 si Murai reprend le contrôle.' },
     { name: 'Zombie de Sang (Sc.2)', gmOnly: true, initFormula: '2g1', armorTN: 10, reduction: 3, earth: 2, attack: '4g2', damage: '3g2', notes: '30 PV fixes • Insensible aux malus • Détruit instantanément si le brasero de Minerai de Sang est brisé.' },
     { name: 'Éclaireur Kuroiban (Sc.2)', gmOnly: true, initFormula: '7g3', armorTN: 25, reduction: 3, earth: 3, attack: '7g4', damage: '5g2', notes: 'Shuriken empoisonnés 6g4 (Endurance ND 20 ou sommeil).' },
-    { name: 'Marionnette sans bouche (Acte 11)', initFormula: '4g2', armorTN: 18, reduction: 4, earth: 3, attack: '6g3', damage: '5g2', notes: 'Armure rouillée, masque de porcelaine sans bouche. Démarche saccadée, ignore les malus jusqu\'à À terre.' },
-    { name: 'Archer corrompu (Acte 11)', initFormula: '5g3', armorTN: 16, reduction: 1, earth: 2, attack: '6g3', damage: '4g2', notes: 'Yeux injectés de sang, embusqué dans la canopée (couvert +5 ND). Flèches Yumi.' },
-    { name: 'Bunzo, Faux Moine (Acte 11)', initFormula: '6g3', armorTN: 20, reduction: 2, earth: 3, attack: '6g3', damage: '5g3', notes: 'Maho-tsukai de Yanagi Mura. Rituel sous les racines du saule pleureur, Peur 2 et sorts de sang.' }
+    { name: 'Marionnette sans bouche (Acte 11)', gmOnly: true, initFormula: '4g2', armorTN: 18, reduction: 4, earth: 3, attack: '6g3', damage: '5g2', notes: 'Armure rouillée, masque de porcelaine sans bouche. Démarche saccadée, ignore les malus jusqu\'à À terre.' },
+    { name: 'Archer corrompu (Acte 11)', gmOnly: true, initFormula: '5g3', armorTN: 16, reduction: 1, earth: 2, attack: '6g3', damage: '4g2', notes: 'Yeux injectés de sang, embusqué dans la canopée (couvert +5 ND). Flèches Yumi.' },
+    { name: 'Bunzo, Faux Moine (Acte 11)', gmOnly: true, initFormula: '6g3', armorTN: 20, reduction: 2, earth: 3, attack: '6g3', damage: '5g3', notes: 'Maho-tsukai de Yanagi Mura. Rituel sous les racines du saule pleureur, Peur 2 et sorts de sang.' }
   ];
 
   const DUEL_PRESETS = [
@@ -2184,7 +2184,7 @@
       .map((p, idx) => ({ p, idx }))
       .filter(({ p }) => unlocked || !p.gmOnly);
 
-    const customList = Array.isArray(state.customNpcs) ? state.customNpcs : [];
+    const customList = unlocked && Array.isArray(state.customNpcs) ? state.customNpcs : [];
     const customGroupHtml = customList.length > 0
       ? `<optgroup label="☁️ Mon Bestiaire Personnalisé MJ">${customList.map((p) =>
           `<option value="gm:${escapeHtml(p.id)}">★ ${escapeHtml(p.name)} (Init ${escapeHtml(p.initFormula)}, ND ${p.armorTN}, Toucher ${escapeHtml(p.attack)}, Dégâts ${escapeHtml(p.damage)})</option>`
@@ -2204,7 +2204,7 @@
   function renderCustomNpcsList() {
     const wrap = document.getElementById('gm-custom-npcs-list');
     if (!wrap) return;
-    const list = Array.isArray(state.customNpcs) ? state.customNpcs : [];
+    const list = isGmScenarioUnlocked() && Array.isArray(state.customNpcs) ? state.customNpcs : [];
     if (list.length === 0) {
       wrap.innerHTML = '';
       return;
@@ -3751,6 +3751,7 @@
 
     window.addEventListener('l5r-gm-role-changed', () => {
       populateSkirmishNpcPresetSelect();
+      renderCustomNpcsList();
       renderScenarioPanel();
       bindGmCloudSync();
     });
