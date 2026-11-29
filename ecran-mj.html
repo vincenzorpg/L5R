@@ -16,9 +16,10 @@
 
   <!-- DONNÉES & MOTEUR JS -->
   <script src="js/navbar.js?v=7" defer></script>
+  <script src="js/audio-engine.js?v=1" defer></script>
   <script src="data/gm-rules-data.js?v=3" defer></script>
   <script src="data/gm-scenarios-data.js?v=3" defer></script>
-  <script src="js/gm-screen.js?v=6" defer></script>
+  <script src="js/gm-screen.js?v=7" defer></script>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-amber-700 selection:text-white">
 
@@ -700,36 +701,55 @@
           </div>
         </section>
 
-        <!-- 4. AMBIANCE SONORE DE SÉANCE (WEB AUDIO AUTONOME) -->
+        <!-- 4. AMBIANCE SONORE DE SÉANCE (YOUTUBE SYNCHRONISÉ + SFX CINÉMA) -->
         <section id="gm-ambience-card" class="card-clean rounded-xl p-4 space-y-2.5">
-          <div class="flex items-center justify-between border-b border-amber-500/20 pb-1.5">
-            <h2 class="font-imperial font-bold text-sm text-amber-300">🎧 Ambiance Sonore MJ</h2>
-            <span id="gm-ambience-status" class="text-[10px] font-mono text-stone-400">Silence</span>
+          <div class="flex items-center justify-between border-b border-amber-500/20 pb-1.5 gap-2">
+            <h2 class="font-imperial font-bold text-sm text-amber-300">🎧 Ambiance YouTube &amp; SFX</h2>
+            <span id="gm-ambience-status" class="text-[10px] font-mono text-stone-400 truncate max-w-[130px]">Silence</span>
           </div>
+
+          <!-- Presets YouTube L5R -->
           <div class="grid grid-cols-2 gap-1.5 text-[11px]">
-            <button type="button" data-action="ambience-play" data-ambience="rain" class="px-2 py-1.5 rounded bg-stone-900 hover:bg-sky-950/60 border border-stone-700 hover:border-sky-500/50 text-stone-200 cursor-pointer transition text-left">🌧️ Pluie &amp; Marais</button>
-            <button type="button" data-action="ambience-play" data-ambience="wind" class="px-2 py-1.5 rounded bg-stone-900 hover:bg-emerald-950/60 border border-stone-700 hover:border-emerald-500/50 text-stone-200 cursor-pointer transition text-left">🌬️ Vent des Pics</button>
-            <button type="button" data-action="ambience-play" data-ambience="fire" class="px-2 py-1.5 rounded bg-stone-900 hover:bg-red-950/60 border border-stone-700 hover:border-red-500/50 text-stone-200 cursor-pointer transition text-left">🔥 Brasero / Maho</button>
-            <button type="button" data-action="ambience-play" data-ambience="drum" class="px-2 py-1.5 rounded bg-stone-900 hover:bg-amber-950/60 border border-stone-700 hover:border-amber-500/50 text-stone-200 cursor-pointer transition text-left">🥁 Tambour Guerre</button>
+            <button type="button" data-action="ambience-play" data-ambience="court" class="px-2 py-1.5 rounded bg-stone-900 hover:bg-amber-950/60 border border-stone-700 hover:border-amber-500/50 text-stone-200 cursor-pointer transition text-left truncate" title="Koto &amp; Shakuhachi (1h)">🏯 Cour Impériale</button>
+            <button type="button" data-action="ambience-play" data-ambience="battle" class="px-2 py-1.5 rounded bg-stone-900 hover:bg-red-950/60 border border-stone-700 hover:border-red-500/50 text-stone-200 cursor-pointer transition text-left truncate" title="Tambours Taiko de guerre samouraï">⚔️ Bataille Taiko</button>
+            <button type="button" data-action="ambience-play" data-ambience="rain" class="px-2 py-1.5 rounded bg-stone-900 hover:bg-sky-950/60 border border-stone-700 hover:border-sky-500/50 text-stone-200 cursor-pointer transition text-left truncate" title="Pluie sur le jardin d'un temple japonais (1h)">🌧️ Pluie Temple</button>
+            <button type="button" data-action="ambience-play" data-ambience="hearth" class="px-2 py-1.5 rounded bg-stone-900 hover:bg-orange-950/60 border border-stone-700 hover:border-orange-500/50 text-stone-200 cursor-pointer transition text-left truncate" title="Pluie nocturne &amp; brasero d'auberge (1h)">🔥 Auberge / Feu</button>
+            <button type="button" data-action="ambience-play" data-ambience="shadowlands" class="px-2 py-1.5 rounded bg-stone-900 hover:bg-purple-950/60 border border-stone-700 hover:border-purple-500/50 text-stone-200 cursor-pointer transition text-left truncate" title="Horreur japonaise &amp; Gashadokuro">👹 Outremonde</button>
+            <button type="button" data-action="ambience-play" data-ambience="forest" class="px-2 py-1.5 rounded bg-stone-900 hover:bg-emerald-950/60 border border-stone-700 hover:border-emerald-500/50 text-stone-200 cursor-pointer transition text-left truncate" title="Forêt de bambous hantée &amp; Yôkai">🎋 Forêt Hantée</button>
           </div>
-          <div class="flex items-center justify-between gap-2 pt-1 text-[10px]">
+
+          <!-- Lien YouTube personnalisé -->
+          <div class="flex gap-1.5 min-w-0 text-[11px]">
+            <input id="gm-yt-url-input" type="text" placeholder="Coller un lien ou ID YouTube..." class="flex-1 min-w-0 rounded bg-[#0d0b0b] border border-stone-700 focus:border-amber-400 px-2 py-1 text-stone-200 placeholder-stone-500 focus:outline-none" />
+            <button type="button" id="gm-yt-play-custom-btn" class="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 text-black font-imperial font-bold text-[10px] cursor-pointer transition shrink-0">▶ Lire</button>
+          </div>
+
+          <!-- Mini-lecteur YouTube (affiché quand une piste tourne) -->
+          <div id="gm-yt-player-wrap" class="hidden rounded-lg overflow-hidden border border-amber-500/35 bg-black">
+            <div id="gm-yt-player"></div>
+          </div>
+
+          <div class="flex items-center justify-between gap-1.5 pt-0.5 text-[10px]">
             <label class="flex items-center gap-1.5 flex-1 text-stone-400">
               <span>Vol.</span>
-              <input id="gm-ambience-volume" type="range" min="0" max="100" value="35" class="flex-1 accent-amber-500 cursor-pointer" />
+              <input id="gm-ambience-volume" type="range" min="0" max="100" value="45" class="flex-1 accent-amber-500 cursor-pointer" />
             </label>
-            <button type="button" data-action="ambience-stop" class="px-2.5 py-1 rounded bg-red-950/50 hover:bg-red-900/70 border border-red-700/40 text-red-200 font-bold cursor-pointer">⏹️ Silence</button>
+            <button type="button" data-action="ambience-pause" class="px-2 py-1 rounded bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-200 font-bold cursor-pointer" title="Mettre en pause / reprendre">⏸️</button>
+            <button type="button" data-action="ambience-stop" class="px-2 py-1 rounded bg-red-950/50 hover:bg-red-900/70 border border-red-700/40 text-red-200 font-bold cursor-pointer">⏹️ Stop</button>
           </div>
+
           <div class="pt-2 border-t border-stone-800/80 space-y-2 text-[10px]">
             <div class="flex items-center justify-between gap-2">
-              <span class="uppercase tracking-wider font-imperial font-bold text-amber-300">⚡ Bruitages 1-Clic</span>
-              <label class="flex items-center gap-1 text-emerald-300 font-bold cursor-pointer" title="Diffuser l'ambiance et les bruitages en direct sur La Table Live des PJs">
-                <input id="gm-ambience-broadcast" type="checkbox" checked class="accent-emerald-500" /> 📡 Diffuser aux PJs
+              <span class="uppercase tracking-wider font-imperial font-bold text-amber-300">⚡ Bruitages Cinéma (1-Clic)</span>
+              <label class="flex items-center gap-1 text-emerald-300 font-bold cursor-pointer" title="Diffuser l'ambiance YouTube et les bruitages en direct sur La Table Live des PJs">
+                <input id="gm-ambience-broadcast" type="checkbox" checked class="accent-emerald-500" /> 📡 Diffuser PJs
               </label>
             </div>
-            <div class="grid grid-cols-3 gap-1.5">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
               <button type="button" data-action="ambience-sfx" data-sfx="gong" class="px-2 py-1.5 rounded bg-amber-950/50 hover:bg-amber-900/70 border border-amber-500/40 text-amber-200 font-bold cursor-pointer transition">🔔 Gong</button>
-              <button type="button" data-action="ambience-sfx" data-sfx="blade" class="px-2 py-1.5 rounded bg-sky-950/50 hover:bg-sky-900/70 border border-sky-500/40 text-sky-200 font-bold cursor-pointer transition">⚔️ Lame</button>
-              <button type="button" data-action="ambience-sfx" data-sfx="thunder" class="px-2 py-1.5 rounded bg-purple-950/50 hover:bg-purple-900/70 border border-purple-500/40 text-purple-200 font-bold cursor-pointer transition">⚡ Tonnerre</button>
+              <button type="button" data-action="ambience-sfx" data-sfx="blade" class="px-2 py-1.5 rounded bg-sky-950/50 hover:bg-sky-900/70 border border-sky-500/40 text-sky-200 font-bold cursor-pointer transition">⚔️ Katana</button>
+              <button type="button" data-action="ambience-sfx" data-sfx="thunder" class="px-2 py-1.5 rounded bg-purple-950/50 hover:bg-purple-900/70 border border-purple-500/40 text-purple-200 font-bold cursor-pointer transition">⚡ Orage</button>
+              <button type="button" data-action="ambience-sfx" data-sfx="taiko" class="px-2 py-1.5 rounded bg-red-950/50 hover:bg-red-900/70 border border-red-500/40 text-red-200 font-bold cursor-pointer transition">🥁 Taiko</button>
             </div>
           </div>
         </section>
@@ -824,7 +844,7 @@
   <footer class="py-6 text-center text-xs text-stone-600 border-t border-stone-900 bg-black/80 mt-8">
     <div>Légende des Cinq Anneaux (4e Édition) — Écran du Maître du Jeu • Les Chroniques de Rokugan</div>
     <div id="site-version-footer" class="mt-2 text-[10px] text-stone-500 font-mono flex items-center justify-center gap-2 no-print">
-      <span id="site-version-label">v1.44.1</span>
+      <span id="site-version-label">v1.45.0</span>
       <span>•</span>
       <a id="site-version-link" href="https://github.com/vincenzorpg/L5R/releases" target="_blank" rel="noopener noreferrer" class="hover:text-amber-300 transition underline decoration-stone-700 hover:decoration-amber-400">Releases GitHub ↗</a>
     </div>

@@ -58,9 +58,9 @@
     { name: 'Shikageko / Murai (Sc.2 — Boss Acte II)', gmOnly: true, initFormula: '7g4', armorTN: 25, reduction: 4, earth: 3, attack: '8g4', damage: '4g3', notes: '2 att./round • Peur 3 (ND 20) • Poison (End. ND 15 ou -1g0) • ND chute à 15 si Murai reprend le contrôle.' },
     { name: 'Zombie de Sang (Sc.2)', gmOnly: true, initFormula: '2g1', armorTN: 10, reduction: 3, earth: 2, attack: '4g2', damage: '3g2', notes: '30 PV fixes • Insensible aux malus • Détruit instantanément si le brasero de Minerai de Sang est brisé.' },
     { name: 'Éclaireur Kuroiban (Sc.2)', gmOnly: true, initFormula: '7g3', armorTN: 25, reduction: 3, earth: 3, attack: '7g4', damage: '5g2', notes: 'Shuriken empoisonnés 6g4 (Endurance ND 20 ou sommeil).' },
-    { name: 'Marionnette sans bouche (Acte 11)', initFormula: '4g2', armorTN: 18, reduction: 4, earth: 3, attack: '6g3', damage: '5g2', notes: 'Armure rouillée, masque de porcelaine sans bouche. Démarche saccadée, ignore les malus jusqu\'à À terre.' },
-    { name: 'Archer corrompu (Acte 11)', initFormula: '5g3', armorTN: 16, reduction: 1, earth: 2, attack: '6g3', damage: '4g2', notes: 'Yeux injectés de sang, embusqué dans la canopée (couvert +5 ND). Flèches Yumi.' },
-    { name: 'Bunzo, Faux Moine (Acte 11)', initFormula: '6g3', armorTN: 20, reduction: 2, earth: 3, attack: '6g3', damage: '5g3', notes: 'Maho-tsukai de Yanagi Mura. Rituel sous les racines du saule pleureur, Peur 2 et sorts de sang.' }
+    { name: 'Marionnette sans bouche (Acte 11)', gmOnly: true, initFormula: '4g2', armorTN: 18, reduction: 4, earth: 3, attack: '6g3', damage: '5g2', notes: 'Armure rouillée, masque de porcelaine sans bouche. Démarche saccadée, ignore les malus jusqu\'à À terre.' },
+    { name: 'Archer corrompu (Acte 11)', gmOnly: true, initFormula: '5g3', armorTN: 16, reduction: 1, earth: 2, attack: '6g3', damage: '4g2', notes: 'Yeux injectés de sang, embusqué dans la canopée (couvert +5 ND). Flèches Yumi.' },
+    { name: 'Bunzo, Faux Moine (Acte 11)', gmOnly: true, initFormula: '6g3', armorTN: 20, reduction: 2, earth: 3, attack: '6g3', damage: '5g3', notes: 'Maho-tsukai de Yanagi Mura. Rituel sous les racines du saule pleureur, Peur 2 et sorts de sang.' }
   ];
 
   const DUEL_PRESETS = [
@@ -2184,7 +2184,7 @@
       .map((p, idx) => ({ p, idx }))
       .filter(({ p }) => unlocked || !p.gmOnly);
 
-    const customList = Array.isArray(state.customNpcs) ? state.customNpcs : [];
+    const customList = unlocked && Array.isArray(state.customNpcs) ? state.customNpcs : [];
     const customGroupHtml = customList.length > 0
       ? `<optgroup label="☁️ Mon Bestiaire Personnalisé MJ">${customList.map((p) =>
           `<option value="gm:${escapeHtml(p.id)}">★ ${escapeHtml(p.name)} (Init ${escapeHtml(p.initFormula)}, ND ${p.armorTN}, Toucher ${escapeHtml(p.attack)}, Dégâts ${escapeHtml(p.damage)})</option>`
@@ -2204,7 +2204,7 @@
   function renderCustomNpcsList() {
     const wrap = document.getElementById('gm-custom-npcs-list');
     if (!wrap) return;
-    const list = Array.isArray(state.customNpcs) ? state.customNpcs : [];
+    const list = isGmScenarioUnlocked() && Array.isArray(state.customNpcs) ? state.customNpcs : [];
     if (list.length === 0) {
       wrap.innerHTML = '';
       return;
@@ -2294,12 +2294,25 @@
     `).join('');
   }
 
-  // Moteur Web Audio autonome pour Ambiances Sonores MJ
-  let _ambienceCtx = null;
-  let _ambienceGain = null;
-  let _ambienceNodes = [];
-  let _ambienceTimer = null;
+  // Moteur Audio MJ (Lecteur YouTube synchronisé + SFX Cinéma via js/audio-engine.js)
+  let _gmYtController = null;
   let _activeAmbience = null;
+  let _activeYtId = '';
+  let _activeTitle = '';
+  let _isAmbiencePlaying = false;
+
+  function getGmYtController() {
+    if (!_gmYtController && window.L5RAudioEngine?.createYouTubeController) {
+      const volSlider = document.getElementById('gm-ambience-volume');
+      _gmYtController = window.L5RAudioEngine.createYouTubeController('gm-yt-player', {
+        height: '135',
+        width: '100%',
+        volume: volSlider ? Number(volSlider.value) : 45,
+        controls: true
+      });
+    }
+    return _gmYtController;
+  }
 
   function isAmbienceBroadcastEnabled() {
     const cb = document.getElementById('gm-ambience-broadcast');
@@ -2307,173 +2320,101 @@
     return Boolean((!cb || cb.checked) && fb?.getState?.()?.isGm);
   }
 
+  function broadcastCurrentAmbience() {
+    if (!isAmbienceBroadcastEnabled() || typeof window.L5RFirebase?.publishAmbience !== 'function') return;
+    const volSlider = document.getElementById('gm-ambience-volume');
+    const vol = volSlider ? Number(volSlider.value) : 45;
+    window.L5RFirebase.publishAmbience({
+      track: _activeAmbience || 'none',
+      youtubeId: _activeYtId || '',
+      title: _activeTitle || '',
+      playing: Boolean(_isAmbiencePlaying && _activeYtId),
+      volume: vol
+    }).catch(() => {});
+  }
+
   function playGmSfx(type) {
     if (typeof window === 'undefined') return;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (AudioCtx) {
-      if (!_ambienceCtx) _ambienceCtx = new AudioCtx();
-      if (_ambienceCtx.state === 'suspended') _ambienceCtx.resume().catch(() => {});
-      const now = _ambienceCtx.currentTime;
-      const volSlider = document.getElementById('gm-ambience-volume');
-      const vol = Math.max(0.15, ((volSlider ? Number(volSlider.value) : 45) / 100) * 0.55);
-
-      if (type === 'gong') {
-        [130, 195, 260, 311].forEach((freq, i) => {
-          const osc = _ambienceCtx.createOscillator();
-          const g = _ambienceCtx.createGain();
-          osc.type = i % 2 === 0 ? 'sine' : 'triangle';
-          osc.frequency.setValueAtTime(freq, now);
-          osc.frequency.exponentialRampToValueAtTime(freq * 0.94, now + 2.4);
-          g.gain.setValueAtTime(vol / (i + 1.2), now);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 2.5);
-          osc.connect(g);
-          g.connect(_ambienceCtx.destination);
-          osc.start(now);
-          osc.stop(now + 2.55);
-        });
-      } else if (type === 'blade') {
-        const osc = _ambienceCtx.createOscillator();
-        const g = _ambienceCtx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(2400, now);
-        osc.frequency.exponentialRampToValueAtTime(520, now + 0.28);
-        const filter = _ambienceCtx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.value = 1800;
-        filter.Q.value = 4;
-        g.gain.setValueAtTime(vol * 0.6, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-        osc.connect(filter);
-        filter.connect(g);
-        g.connect(_ambienceCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.32);
-      } else if (type === 'thunder') {
-        const len = Math.floor(_ambienceCtx.sampleRate * 1.4);
-        const buf = _ambienceCtx.createBuffer(1, len, _ambienceCtx.sampleRate);
-        const data = buf.getChannelData(0);
-        let last = 0;
-        for (let i = 0; i < len; i++) {
-          last = (last + 0.08 * (Math.random() * 2 - 1)) / 1.08;
-          data[i] = last * Math.exp(-i / (_ambienceCtx.sampleRate * 0.55));
-        }
-        const src = _ambienceCtx.createBufferSource();
-        src.buffer = buf;
-        const filter = _ambienceCtx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.value = 220;
-        const g = _ambienceCtx.createGain();
-        g.gain.setValueAtTime(vol * 1.4, now);
-        src.connect(filter);
-        filter.connect(g);
-        g.connect(_ambienceCtx.destination);
-        src.start(now);
-      }
-    }
+    const volSlider = document.getElementById('gm-ambience-volume');
+    const vol = Math.max(45, volSlider ? Number(volSlider.value) : 65);
+    window.L5RAudioEngine?.playSfx?.(type, vol);
     if (isAmbienceBroadcastEnabled() && typeof window.L5RFirebase?.triggerLiveSfx === 'function') {
       window.L5RFirebase.triggerLiveSfx(type).catch(() => {});
     }
   }
 
   function stopGmAmbience(skipBroadcast = false) {
-    if (_ambienceTimer) {
-      clearInterval(_ambienceTimer);
-      _ambienceTimer = null;
-    }
-    _ambienceNodes.forEach((n) => {
-      try { if (typeof n.stop === 'function') n.stop(); } catch (_) {}
-      try { if (typeof n.disconnect === 'function') n.disconnect(); } catch (_) {}
-    });
-    _ambienceNodes = [];
+    if (_gmYtController) _gmYtController.stop();
     _activeAmbience = null;
+    _activeYtId = '';
+    _activeTitle = '';
+    _isAmbiencePlaying = false;
+    document.getElementById('gm-yt-player-wrap')?.classList.add('hidden');
     const statusEl = document.getElementById('gm-ambience-status');
     if (statusEl) statusEl.textContent = 'Silence';
     document.querySelectorAll('[data-action="ambience-play"]').forEach((b) => {
       b.classList.remove('border-amber-400', 'bg-amber-950/50', 'text-amber-200');
     });
-    if (!skipBroadcast && isAmbienceBroadcastEnabled() && typeof window.L5RFirebase?.publishAmbience === 'function') {
-      const volSlider = document.getElementById('gm-ambience-volume');
-      window.L5RFirebase.publishAmbience('none', volSlider ? Number(volSlider.value) : 35).catch(() => {});
-    }
+    if (!skipBroadcast) broadcastCurrentAmbience();
   }
 
-  function startGmAmbience(mode) {
+  function togglePauseGmAmbience() {
+    if (!_activeYtId) return;
+    const ctrl = getGmYtController();
+    if (!ctrl) return;
+    const statusEl = document.getElementById('gm-ambience-status');
+    if (_isAmbiencePlaying) {
+      ctrl.pause();
+      _isAmbiencePlaying = false;
+      if (statusEl) statusEl.textContent = `⏸️ ${_activeTitle || 'En pause'}`;
+    } else {
+      const volSlider = document.getElementById('gm-ambience-volume');
+      ctrl.play(_activeYtId, volSlider ? Number(volSlider.value) : 45);
+      _isAmbiencePlaying = true;
+      if (statusEl) statusEl.textContent = _activeTitle || 'Lecture';
+    }
+    broadcastCurrentAmbience();
+  }
+
+  function startGmAmbience(modeOrUrl, customTitle = '') {
     if (typeof window === 'undefined') return;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    if (_activeAmbience === mode) {
+    const engine = window.L5RAudioEngine;
+    if (!engine) return;
+
+    const preset = engine.findPresetByIdOrVideo(modeOrUrl);
+    const ytId = preset ? preset.videoId : engine.extractYouTubeVideoId(modeOrUrl);
+    if (!ytId) {
+      alert('Lien ou identifiant YouTube invalide. Collez une URL youtube.com/watch?v=..., youtu.be/... ou un ID de 11 caractères.');
+      return;
+    }
+
+    const trackKey = preset ? preset.id : 'custom';
+    if (_activeAmbience === trackKey && _activeYtId === ytId && _isAmbiencePlaying) {
       stopGmAmbience(false);
       return;
     }
-    stopGmAmbience(true);
-    if (!_ambienceCtx) _ambienceCtx = new AudioCtx();
-    if (_ambienceCtx.state === 'suspended') _ambienceCtx.resume().catch(() => {});
 
     const volSlider = document.getElementById('gm-ambience-volume');
-    const vol = (volSlider ? Number(volSlider.value) : 35) / 100;
-    _ambienceGain = _ambienceCtx.createGain();
-    _ambienceGain.gain.value = Math.max(0.01, vol * 0.35);
-    _ambienceGain.connect(_ambienceCtx.destination);
-    _ambienceNodes.push(_ambienceGain);
+    const vol = volSlider ? Number(volSlider.value) : 45;
+    document.getElementById('gm-yt-player-wrap')?.classList.remove('hidden');
 
-    const makeNoise = () => {
-      const len = _ambienceCtx.sampleRate * 2;
-      const buf = _ambienceCtx.createBuffer(1, len, _ambienceCtx.sampleRate);
-      const data = buf.getChannelData(0);
-      let lastOut = 0;
-      for (let i = 0; i < len; i++) {
-        const white = Math.random() * 2 - 1;
-        data[i] = (lastOut + 0.04 * white) / 1.04;
-        lastOut = data[i];
-      }
-      const src = _ambienceCtx.createBufferSource();
-      src.buffer = buf;
-      src.loop = true;
-      return src;
-    };
+    const ctrl = getGmYtController();
+    if (ctrl) ctrl.play(ytId, vol);
 
-    const labels = { rain: 'Pluie & Marais', wind: 'Vent des Pics', fire: 'Brasero / Maho', drum: 'Tambour Guerre' };
-    if (mode === 'rain' || mode === 'wind' || mode === 'fire') {
-      const src = makeNoise();
-      const filter = _ambienceCtx.createBiquadFilter();
-      filter.type = mode === 'rain' ? 'bandpass' : 'lowpass';
-      filter.frequency.value = mode === 'rain' ? 1100 : mode === 'wind' ? 420 : 260;
-      filter.Q.value = mode === 'wind' ? 3.5 : 0.9;
-      src.connect(filter);
-      filter.connect(_ambienceGain);
-      src.start();
-      _ambienceNodes.push(src, filter);
-    } else if (mode === 'drum') {
-      const triggerBeat = () => {
-        if (!_ambienceCtx || !_ambienceGain) return;
-        const osc = _ambienceCtx.createOscillator();
-        const g = _ambienceCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(110, _ambienceCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(42, _ambienceCtx.currentTime + 0.35);
-        g.gain.setValueAtTime(0.9, _ambienceCtx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, _ambienceCtx.currentTime + 0.45);
-        osc.connect(g);
-        g.connect(_ambienceGain);
-        osc.start();
-        osc.stop(_ambienceCtx.currentTime + 0.46);
-      };
-      triggerBeat();
-      _ambienceTimer = setInterval(triggerBeat, 950);
-    }
+    _activeAmbience = trackKey;
+    _activeYtId = ytId;
+    _activeTitle = preset ? `${preset.icon} ${preset.label}` : (customTitle || '🎵 Ambiance YouTube');
+    _isAmbiencePlaying = true;
 
-    _activeAmbience = mode;
     const statusEl = document.getElementById('gm-ambience-status');
-    if (statusEl) statusEl.textContent = labels[mode] || mode;
+    if (statusEl) statusEl.textContent = _activeTitle;
     document.querySelectorAll('[data-action="ambience-play"]').forEach((b) => {
-      const active = b.getAttribute('data-ambience') === mode;
+      const active = b.getAttribute('data-ambience') === trackKey;
       b.classList.toggle('border-amber-400', active);
       b.classList.toggle('bg-amber-950/50', active);
       b.classList.toggle('text-amber-200', active);
     });
-    if (isAmbienceBroadcastEnabled() && typeof window.L5RFirebase?.publishAmbience === 'function') {
-      window.L5RFirebase.publishAmbience(mode, Math.round(vol * 100)).catch(() => {});
-    }
+    broadcastCurrentAmbience();
   }
 
   function getGmScenariosList() {
@@ -3630,6 +3571,8 @@
         renderCombatLog();
       } else if (action === 'ambience-play') {
         startGmAmbience(btn.getAttribute('data-ambience'));
+      } else if (action === 'ambience-pause') {
+        togglePauseGmAmbience();
       } else if (action === 'ambience-stop') {
         stopGmAmbience();
       } else if (action === 'ambience-sfx') {
@@ -3687,15 +3630,22 @@
     let ambienceVolTimer = null;
     document.getElementById('gm-ambience-volume')?.addEventListener('input', (e) => {
       const volPct = Number(e.target.value) || 0;
-      if (_ambienceGain) {
-        _ambienceGain.gain.value = Math.max(0.005, (volPct / 100) * 0.35);
-      }
-      if (_activeAmbience && isAmbienceBroadcastEnabled() && typeof window.L5RFirebase?.publishAmbience === 'function') {
+      if (_gmYtController) _gmYtController.setVolume(volPct);
+      if (_activeYtId && isAmbienceBroadcastEnabled()) {
         clearTimeout(ambienceVolTimer);
-        ambienceVolTimer = setTimeout(() => {
-          window.L5RFirebase.publishAmbience(_activeAmbience, volPct).catch(() => {});
-        }, 250);
+        ambienceVolTimer = setTimeout(() => broadcastCurrentAmbience(), 250);
       }
+    });
+
+    const playCustomYt = () => {
+      const inp = document.getElementById('gm-yt-url-input');
+      const raw = String(inp?.value || '').trim();
+      if (!raw) return;
+      startGmAmbience(raw, '🎵 YouTube MJ');
+    };
+    document.getElementById('gm-yt-play-custom-btn')?.addEventListener('click', playCustomYt);
+    document.getElementById('gm-yt-url-input')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); playCustomYt(); }
     });
 
     const lightboxClose = document.getElementById('gm-lightbox-close');
@@ -3801,6 +3751,7 @@
 
     window.addEventListener('l5r-gm-role-changed', () => {
       populateSkirmishNpcPresetSelect();
+      renderCustomNpcsList();
       renderScenarioPanel();
       bindGmCloudSync();
     });
