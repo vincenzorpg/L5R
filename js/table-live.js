@@ -163,8 +163,9 @@
     clues: [],
     clueFilter: 'all',
     chest: { koku: 0, bu: 0, zeni: 0, items: [] },
-    ambience: { track: 'none', volume: 35, sfx: { type: '', id: '' } },
+    ambience: { track: 'none', youtubeId: '', title: '', playing: false, volume: 45, sfx: { type: '', id: '' } },
     audioEnabled: false,
+    localVolume: 45,
     alertsEnabled: true,
     lastSfxId: '',
     lastTurnKey: '',
@@ -173,176 +174,65 @@
   };
 
   // ===========================================================================
-  // MOTEUR AUDIO LIVE & ALERTES (AMBIANCE MJ → PJS + MON TOUR / BILLET SECRET)
+  // MOTEUR AUDIO LIVE & ALERTES (YOUTUBE SYNCHRONISÉ + SFX CINÉMA + MON TOUR)
   // ===========================================================================
-  let liveAudioCtx = null;
-  let liveAmbienceGain = null;
-  let liveAmbienceNodes = [];
-  let liveAmbienceTimer = null;
-  let activeLiveTrack = 'none';
+  let liveYtController = null;
   let alertToastTimer = null;
 
-  function ensureLiveAudioCtx() {
-    if (typeof window === 'undefined') return null;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return null;
-    if (!liveAudioCtx) liveAudioCtx = new AudioCtx();
-    if (liveAudioCtx.state === 'suspended') liveAudioCtx.resume().catch(() => {});
-    return liveAudioCtx;
+  function getLiveYtController() {
+    if (!liveYtController && window.L5RAudioEngine?.createYouTubeController) {
+      liveYtController = window.L5RAudioEngine.createYouTubeController('tl-yt-player', {
+        height: '64',
+        width: '112',
+        volume: uiState.localVolume,
+        controls: true
+      });
+    }
+    return liveYtController;
   }
 
   function stopLiveAmbience() {
-    if (liveAmbienceTimer) {
-      clearInterval(liveAmbienceTimer);
-      liveAmbienceTimer = null;
-    }
-    liveAmbienceNodes.forEach((n) => {
-      try { if (typeof n.stop === 'function') n.stop(); } catch (_) {}
-      try { if (typeof n.disconnect === 'function') n.disconnect(); } catch (_) {}
-    });
-    liveAmbienceNodes = [];
-    liveAmbienceGain = null;
-    activeLiveTrack = 'none';
+    if (liveYtController) liveYtController.stop();
+    document.getElementById('tl-live-audio-bar')?.classList.add('hidden');
   }
 
   function applyLiveAmbience(amb) {
-    uiState.ambience = amb || { track: 'none', volume: 35, sfx: { type: '', id: '' } };
+    uiState.ambience = amb || { track: 'none', youtubeId: '', title: '', playing: false, volume: 45, sfx: { type: '', id: '' } };
+    const bar = document.getElementById('tl-live-audio-bar');
+    const titleEl = document.getElementById('tl-live-audio-title');
+
     if (!uiState.audioEnabled) {
       stopLiveAmbience();
       return;
     }
-    const track = uiState.ambience.track || 'none';
-    const vol = Math.max(0, Math.min(100, Number(uiState.ambience.volume) || 35)) / 100;
-    if (track === 'none') {
+
+    const ytId = uiState.ambience.youtubeId || window.L5RAudioEngine?.findPresetByIdOrVideo?.(uiState.ambience.track)?.videoId || '';
+    const isPlaying = Boolean(uiState.ambience.playing && ytId);
+
+    if (!ytId || uiState.ambience.track === 'none') {
       stopLiveAmbience();
       return;
     }
-    if (activeLiveTrack === track && liveAmbienceGain) {
-      liveAmbienceGain.gain.value = Math.max(0.005, vol * 0.35);
-      return;
-    }
-    stopLiveAmbience();
-    const ctx = ensureLiveAudioCtx();
-    if (!ctx) return;
 
-    liveAmbienceGain = ctx.createGain();
-    liveAmbienceGain.gain.value = Math.max(0.01, vol * 0.35);
-    liveAmbienceGain.connect(ctx.destination);
-    liveAmbienceNodes.push(liveAmbienceGain);
-
-    if (track === 'rain' || track === 'wind' || track === 'fire') {
-      const len = ctx.sampleRate * 2;
-      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-      const data = buf.getChannelData(0);
-      let lastOut = 0;
-      for (let i = 0; i < len; i++) {
-        lastOut = (lastOut + 0.04 * (Math.random() * 2 - 1)) / 1.04;
-        data[i] = lastOut;
-      }
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.loop = true;
-      const filter = ctx.createBiquadFilter();
-      filter.type = track === 'rain' ? 'bandpass' : 'lowpass';
-      filter.frequency.value = track === 'rain' ? 1100 : track === 'wind' ? 420 : 260;
-      filter.Q.value = track === 'wind' ? 3.5 : 0.9;
-      src.connect(filter);
-      filter.connect(liveAmbienceGain);
-      src.start();
-      liveAmbienceNodes.push(src, filter);
-    } else if (track === 'drum') {
-      const triggerBeat = () => {
-        if (!liveAudioCtx || !liveAmbienceGain) return;
-        const osc = liveAudioCtx.createOscillator();
-        const g = liveAudioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(110, liveAudioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(42, liveAudioCtx.currentTime + 0.35);
-        g.gain.setValueAtTime(0.9, liveAudioCtx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, liveAudioCtx.currentTime + 0.45);
-        osc.connect(g);
-        g.connect(liveAmbienceGain);
-        osc.start();
-        osc.stop(liveAudioCtx.currentTime + 0.46);
-      };
-      triggerBeat();
-      liveAmbienceTimer = setInterval(triggerBeat, 950);
+    if (bar) bar.classList.remove('hidden');
+    if (titleEl) {
+      const preset = window.L5RAudioEngine?.findPresetByIdOrVideo?.(uiState.ambience.track || ytId);
+      const label = uiState.ambience.title || (preset ? `${preset.icon} ${preset.label}` : 'Ambiance YouTube MJ');
+      titleEl.textContent = isPlaying ? label : `${label} (En pause)`;
     }
-    activeLiveTrack = track;
+
+    const ctrl = getLiveYtController();
+    if (!ctrl) return;
+    if (isPlaying) {
+      ctrl.play(ytId, uiState.localVolume);
+    } else {
+      ctrl.pause();
+    }
   }
 
   function playLiveSfx(type) {
     if (!uiState.audioEnabled) return;
-    const ctx = ensureLiveAudioCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const vol = Math.max(0.15, ((Number(uiState.ambience?.volume) || 40) / 100) * 0.55);
-
-    if (type === 'gong') {
-      [130, 195, 260, 311].forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = i % 2 === 0 ? 'sine' : 'triangle';
-        osc.frequency.setValueAtTime(freq, now);
-        osc.frequency.exponentialRampToValueAtTime(freq * 0.94, now + 2.4);
-        g.gain.setValueAtTime(vol / (i + 1.2), now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 2.5);
-        osc.connect(g);
-        g.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 2.55);
-      });
-    } else if (type === 'blade') {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(2400, now);
-      osc.frequency.exponentialRampToValueAtTime(520, now + 0.28);
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.value = 1800;
-      filter.Q.value = 4;
-      g.gain.setValueAtTime(vol * 0.6, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-      osc.connect(filter);
-      filter.connect(g);
-      g.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.32);
-    } else if (type === 'thunder') {
-      const len = Math.floor(ctx.sampleRate * 1.4);
-      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-      const data = buf.getChannelData(0);
-      let last = 0;
-      for (let i = 0; i < len; i++) {
-        last = (last + 0.08 * (Math.random() * 2 - 1)) / 1.08;
-        data[i] = last * Math.exp(-i / (ctx.sampleRate * 0.55));
-      }
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = 220;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(vol * 1.4, now);
-      src.connect(filter);
-      filter.connect(g);
-      g.connect(ctx.destination);
-      src.start(now);
-    } else if (type === 'bell') {
-      [587.33, 880].forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now + i * 0.09);
-        g.gain.setValueAtTime(vol * 0.4, now + i * 0.09);
-        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.55);
-        osc.connect(g);
-        g.connect(ctx.destination);
-        osc.start(now + i * 0.09);
-        osc.stop(now + i * 0.09 + 0.6);
-      });
-    }
+    window.L5RAudioEngine?.playSfx?.(type, Math.max(45, uiState.localVolume));
   }
 
   function showAlertToast(message, tone = 'amber', playSound = true) {
@@ -405,10 +295,11 @@
     const audioBtn = document.getElementById('tl-audio-toggle-btn');
     const alertsBtn = document.getElementById('tl-alerts-toggle-btn');
     if (audioBtn) {
-      const trackLabels = { rain: 'Pluie', wind: 'Vent', fire: 'Brasero', drum: 'Tambour' };
-      const trackLabel = uiState.ambience?.track && uiState.ambience.track !== 'none'
-        ? ` (${trackLabels[uiState.ambience.track] || uiState.ambience.track})`
+      const preset = window.L5RAudioEngine?.findPresetByIdOrVideo?.(uiState.ambience?.track || uiState.ambience?.youtubeId);
+      const shortTitle = uiState.ambience?.playing
+        ? (preset ? preset.label : (uiState.ambience?.title ? uiState.ambience.title.slice(0, 18) : 'YouTube'))
         : '';
+      const trackLabel = shortTitle ? ` (${shortTitle})` : '';
       audioBtn.textContent = uiState.audioEnabled ? `🔊 Audio Live : On${trackLabel}` : '🔇 Audio Live : Off';
       audioBtn.className = uiState.audioEnabled
         ? 'px-3 py-2 rounded-xl bg-emerald-950/75 hover:bg-emerald-900 border border-emerald-400/60 text-emerald-200 font-imperial font-bold text-xs cursor-pointer transition'
@@ -1026,8 +917,8 @@
           uiState.lastSfxId = sfx.id;
           if (isRecent) {
             playLiveSfx(sfx.type);
-            const sfxLabels = { gong: '🔔 Le gong résonne dans la salle…', blade: '⚔️ Une lame est dégainée !', thunder: '⚡ Le tonnerre gronde sur Rokugan…' };
-            if (sfxLabels[sfx.type]) showAlertToast(sfxLabels[sfx.type], 'amber', false);
+            const sfxMeta = window.L5RAudioEngine?.SFX_CATALOG?.find((s) => s.id === sfx.type);
+            if (sfxMeta?.toast) showAlertToast(sfxMeta.toast, 'amber', false);
           }
         }
       }) : Promise.resolve(() => {})
@@ -1053,12 +944,22 @@
     document.getElementById('tl-audio-toggle-btn')?.addEventListener('click', () => {
       uiState.audioEnabled = !uiState.audioEnabled;
       if (uiState.audioEnabled) {
-        ensureLiveAudioCtx();
         applyLiveAmbience(uiState.ambience);
         playLiveSfx('bell');
       } else {
         stopLiveAmbience();
       }
+      syncAudioAndAlertButtons();
+    });
+
+    document.getElementById('tl-audio-local-vol')?.addEventListener('input', (e) => {
+      uiState.localVolume = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+      if (liveYtController) liveYtController.setVolume(uiState.localVolume);
+    });
+
+    document.getElementById('tl-audio-mute-btn')?.addEventListener('click', () => {
+      uiState.audioEnabled = false;
+      stopLiveAmbience();
       syncAudioAndAlertButtons();
     });
 

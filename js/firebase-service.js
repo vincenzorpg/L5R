@@ -669,12 +669,16 @@
 
   function normalizeAmbienceState(raw) {
     const r = raw && typeof raw === 'object' ? raw : {};
-    const allowedTracks = ['none', 'rain', 'wind', 'fire', 'drum'];
+    const allowedTracks = ['none', 'court', 'battle', 'rain', 'hearth', 'shadowlands', 'forest', 'custom', 'wind', 'fire', 'drum'];
     const track = allowedTracks.includes(String(r.track)) ? String(r.track) : 'none';
+    const rawYt = String(r.youtubeId || '').trim();
+    const youtubeId = /^[a-zA-Z0-9_-]{11}$/.test(rawYt) ? rawYt : '';
+    const title = String(r.title || '').trim().slice(0, 100);
+    const playing = r.playing !== undefined ? Boolean(r.playing) : (track !== 'none' && Boolean(youtubeId));
     const volNum = Number(r.volume);
-    const volume = Number.isFinite(volNum) ? Math.max(0, Math.min(100, Math.round(volNum))) : 35;
+    const volume = Number.isFinite(volNum) ? Math.max(0, Math.min(100, Math.round(volNum))) : 45;
     const rawSfx = r.sfx && typeof r.sfx === 'object' ? r.sfx : null;
-    const allowedSfx = ['gong', 'blade', 'thunder', 'bell'];
+    const allowedSfx = ['gong', 'blade', 'thunder', 'taiko', 'bell'];
     const sfx = rawSfx && allowedSfx.includes(String(rawSfx.type))
       ? {
           type: String(rawSfx.type),
@@ -684,6 +688,9 @@
       : { type: '', id: '', triggeredAt: '' };
     return {
       track,
+      youtubeId,
+      title,
+      playing,
       volume,
       sfx,
       updatedAt: String(r.updatedAt || '')
@@ -1747,15 +1754,19 @@
     }, () => {});
   }
 
-  async function publishAmbience(track = 'none', volume = 35) {
+  async function publishAmbience(payloadOrTrack = 'none', volume = 45) {
     if (!runtimeState.user || !sdk || !runtimeState.isGm) return false;
     const { db, dbMod } = sdk;
-    const allowedTracks = ['none', 'rain', 'wind', 'fire', 'drum'];
-    const safeTrack = allowedTracks.includes(String(track)) ? String(track) : 'none';
-    const safeVol = Math.max(0, Math.min(100, Number(volume) || 0));
+    const input = payloadOrTrack && typeof payloadOrTrack === 'object'
+      ? payloadOrTrack
+      : { track: payloadOrTrack, volume };
+    const norm = normalizeAmbienceState(input);
     await dbMod.update(dbMod.ref(db, 'campaign/ambience'), {
-      track: safeTrack,
-      volume: safeVol,
+      track: norm.track,
+      youtubeId: norm.youtubeId,
+      title: norm.title,
+      playing: norm.playing,
+      volume: norm.volume,
       updatedAt: new Date().toISOString()
     });
     return true;
@@ -1763,7 +1774,7 @@
 
   async function triggerLiveSfx(type) {
     if (!runtimeState.user || !sdk || !runtimeState.isGm) return false;
-    const allowedSfx = ['gong', 'blade', 'thunder', 'bell'];
+    const allowedSfx = ['gong', 'blade', 'thunder', 'taiko', 'bell'];
     if (!allowedSfx.includes(String(type))) return false;
     const { db, dbMod } = sdk;
     const now = new Date().toISOString();

@@ -1683,14 +1683,28 @@
     it("normalizeAmbienceState valide les pistes, bornes de volume et bruitages SFX", function () {
       assertTrue(typeof firebaseSvc.normalizeAmbienceState === "function", "normalizeAmbienceState existe");
       const valid = firebaseSvc.normalizeAmbienceState({
-        track: "rain",
+        track: "court",
+        youtubeId: "t0EGh-GcuWE",
+        title: "Cour Impériale",
+        playing: true,
         volume: 140,
-        sfx: { type: "gong", id: "sfx_1", triggeredAt: "2026-11-28T22:00:00.000Z" }
+        sfx: { type: "taiko", id: "sfx_1", triggeredAt: "2026-11-28T22:00:00.000Z" }
       });
-      assertEqual(valid.track, "rain");
+      assertEqual(valid.track, "court");
+      assertEqual(valid.youtubeId, "t0EGh-GcuWE");
+      assertEqual(valid.playing, true);
       assertEqual(valid.volume, 100, "Volume borné à 100");
-      assertEqual(valid.sfx.type, "gong");
+      assertEqual(valid.sfx.type, "taiko");
       assertEqual(valid.sfx.id, "sfx_1");
+
+      const audioEngine = isNode ? require("../js/audio-engine.js") : window.L5RAudioEngine;
+      if (audioEngine) {
+        assertEqual(audioEngine.extractYouTubeVideoId("https://www.youtube.com/watch?v=K8rqwQ6EFgQ&t=12s"), "K8rqwQ6EFgQ");
+        assertEqual(audioEngine.extractYouTubeVideoId("https://youtu.be/YJ1A1KPZNx8"), "YJ1A1KPZNx8");
+        assertEqual(audioEngine.extractYouTubeVideoId("lH-8U217eu0"), "lH-8U217eu0");
+        assertEqual(audioEngine.extractYouTubeVideoId("not-a-valid-link"), "");
+        assertTrue(Array.isArray(audioEngine.YOUTUBE_PRESETS) && audioEngine.YOUTUBE_PRESETS.length >= 6, "Au moins 6 presets YouTube L5R");
+      }
 
       const fallback = firebaseSvc.normalizeAmbienceState({
         track: "invalid_track",

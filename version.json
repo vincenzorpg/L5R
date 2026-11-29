@@ -1,6 +1,6 @@
 {
-  "version": "1.44.1",
-  "tag": "v1.44.1",
-  "date": "2026-11-28",
-  "notes": "Correctif persistance de session Firebase : restauration automatique de la connexion après rafraîchissement (F5) et chargement séquentiel garanti du SDK Firebase"
+  "version": "1.45.0",
+  "tag": "v1.45.0",
+  "date": "2026-11-29",
+  "notes": "Refonte Audio MJ & Table Live : Lecteur YouTube synchronisé (6 presets d'ambiances japonaises L5R + lien YouTube personnalisé) et bruitages cinéma haute fidélité avec réverbération à convolution (Gong, Katana, Orage, Taiko, Clochette de temple)"
 }
