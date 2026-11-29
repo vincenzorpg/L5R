@@ -444,7 +444,7 @@ const SORTS_FEU = [
     area: "Deux personnes ciblées (traditionnellement le lanceur et un allié)",
     duration: "5 Rounds",
     raises: "Durée (+1 round), Spéciale (+1g0 au bonus par 2 Augmentations)",
-    desc: "Ancien secret Agasha et Tamori unissant deux compagnons (shugenja et yōjimbō, par exemple). Pour la durée du sort, les deux bénéficiaires reçoivent un bonus de +2g0 à tous leurs jets impliquant l'Anneau de Feu et ses Traits (Agilité et Intelligence). Toutefois, si l'un des deux devient Fatigué, Étourdi (Dazed) ou Assommé (Stunned), l'autre partage aussitôt le même état ; si l'un tombe À Terre (Down), Hors de Combat (Out) ou Mort, le sort prend fin immédiatement."
+    desc: "Ancien secret Agasha et Tamori unissant deux compagnons (shugenja et yōjimbō, par exemple). Pour la durée du sort, les deux bénéficiaires reçoivent un bonus de +2g0 à tous leurs jets impliquant l'Anneau de Feu et ses Traits (Agilité et Intelligence). Toutefois, si l'un des deux devient Fatigué, Hébété (Dazed) ou Assommé (Stunned), l'autre partage aussitôt le même état ; si l'un tombe À Terre (Down), Hors de Combat (Out) ou Mort, le sort prend fin immédiatement."
   },
   {
     id: "feu-3-ravenous-swarms",
@@ -457,7 +457,7 @@ const SORTS_FEU = [
     area: "Une personne ciblée",
     duration: "5 Rounds",
     raises: "Durée (+1 round)",
-    desc: "Un trait de flammes inflige 4k3 Blessures à l'impact, puis les flammes encerclent la cible pendant la durée du sort. Si la cible incante le moindre sort de Feu durant ce laps de temps, les kami de Feu frappent immédiatement, infligeant 3k3 Blessures supplémentaires et faisant automatiquement échouer son jet d'incantation (l'emplacement de sort étant perdu)."
+    desc: "Un trait de flammes inflige 4g3 Blessures à l'impact, puis les flammes encerclent la cible pendant la durée du sort. Si la cible incante le moindre sort de Feu durant ce laps de temps, les kami de Feu frappent immédiatement, infligeant 3g3 Blessures supplémentaires et faisant automatiquement échouer son jet d'incantation (l'emplacement de sort étant perdu)."
   },
   {
     id: "feu-3-shining-light",
@@ -470,7 +470,7 @@ const SORTS_FEU = [
     area: "Une armure ciblée",
     duration: "10 Rounds",
     raises: "Dégâts (+1g0 par tranche de 2 Augmentations), Durée (+2 rounds)",
-    desc: "Lie un kami de Feu dans une pièce d'armure (heaume, plastron). Chaque fois que le porteur est attaqué en mêlée, l'attaquant subit immédiatement après 2k2 Blessures et se trouve Aveuglé (Blinded) jusqu'à l'Étape des Réactions du même Round. Sans effet sur les attaques à distance."
+    desc: "Lie un kami de Feu dans une pièce d'armure (heaume, plastron). Chaque fois que le porteur est attaqué en mêlée, l'attaquant subit immédiatement après 2g2 Blessures et se trouve Aveuglé (Blinded) jusqu'à l'Étape des Réactions du même Round. Sans effet sur les attaques à distance."
   },
   {
     id: "feu-3-whispering-flames",
@@ -500,7 +500,7 @@ const SORTS_FEU = [
     area: "Une personne consentante ciblée (peut être le lanceur)",
     duration: "3 Rounds",
     raises: "Portée (passe à 3 m / 10' avec 2 Augmentations), Durée (+1 round)",
-    desc: "Récupère instantanément de l'état Étourdi (Dazed) et permet pendant la durée du sort d'ignorer l'état Fatigué ainsi que les pénalités de ND dues aux Blessures sur tous les jets liés au Feu (Agilité, Intelligence et jets d'incantation de Feu). Contrecoup : dès que le sort expire, la cible devient Fatiguée (cumulatif avec toute Fatigue antérieure) et ne peut en guérir d'aucune façon (repos, magie ou Techniques) pendant 24 heures."
+    desc: "Récupère instantanément de l'état Hébété (Dazed) et permet pendant la durée du sort d'ignorer l'état Fatigué ainsi que les pénalités de ND dues aux Blessures sur tous les jets liés au Feu (Agilité, Intelligence et jets d'incantation de Feu). Contrecoup : dès que le sort expire, la cible devient Fatiguée (cumulatif avec toute Fatigue antérieure) et ne peut en guérir d'aucune façon (repos, magie ou Techniques) pendant 24 heures."
   },
   {
     id: "feu-4-death-flame",
@@ -578,7 +578,7 @@ const SORTS_FEU = [
     area: "Rayon de 3 mètres (10')",
     duration: "Permanente",
     raises: "Aucune",
-    desc: "Grave un glyphe de garde sur un objet solide (porte, fenêtre, portail ou passage). Quiconque tente de le franchir doit remporter un jet opposé d'Eau contre le Feu du lanceur sous peine d'être Étourdi (Dazed), Aveuglé (Blinded) pendant 1 Round et de subir 3k3 Blessures. Un seul Symbole de Feu actif par shugenja, et deux Symboles d'Éléments différents ne peuvent jamais affecter la même zone. Dissipable par un autre Symbole de Feu ou en détruisant la surface gravée."
+    desc: "Grave un glyphe de garde sur un objet solide (porte, fenêtre, portail ou passage). Quiconque tente de le franchir doit remporter un jet opposé d'Eau contre le Feu du lanceur sous peine d'être Hébété (Dazed), Aveuglé (Blinded) pendant 1 Round et de subir 3g3 Blessures. Un seul Symbole de Feu actif par shugenja, et deux Symboles d'Éléments différents ne peuvent jamais affecter la même zone. Dissipable par un autre Symbole de Feu ou en détruisant la surface gravée."
   },
   {
     id: "feu-4-wall-fire",
@@ -591,7 +591,7 @@ const SORTS_FEU = [
     area: "Mur de 3 m (10') de haut, 30 cm (1') d'épaisseur et 7,5 m (25') de long",
     duration: "1 Heure",
     raises: "Zone (+1 incrément de base à l'une des trois dimensions par Augmentation : +3 m haut, +30 cm épaisseur ou +7,5 m long)",
-    desc: "Érige un mur de flammes bloquant le passage et infligeant 6k6 Blessures à quiconque le touche. Peut être réduit en hauteur ou en épaisseur à volonté mais toute la masse de flammes doit être employée. S'il est créé sur un emplacement occupé par des créatures, elles doivent réussir un jet de Réflexes (ND 20) pour éviter de subir les Blessures."
+    desc: "Érige un mur de flammes bloquant le passage et infligeant 6g6 Blessures à quiconque le touche. Peut être réduit en hauteur ou en épaisseur à volonté mais toute la masse de flammes doit être employée. S'il est créé sur un emplacement occupé par des créatures, elles doivent réussir un jet de Réflexes (ND 20) pour éviter de subir les Blessures."
   },
   {
     id: "feu-4-ward-thunder",
@@ -646,8 +646,8 @@ const SORTS_FEU = [
     range: "Personnelle",
     area: "Rayon de 7,5 mètres (25')",
     duration: "Instantanée",
-    raises: "Dégâts (+1k1 par tranche de 2 Augmentations)",
-    desc: "Fait déferler depuis le lanceur une vague de flammes brûlantes. Toute cible dans la zone (alliée comme ennemie) subit 7k7 Blessures. Vous seul échappez aux dégâts du sort."
+    raises: "Dégâts (+1g1 par tranche de 2 Augmentations)",
+    desc: "Fait déferler depuis le lanceur une vague de flammes brûlantes. Toute cible dans la zone (alliée comme ennemie) subit 7g7 Blessures. Vous seul échappez aux dégâts du sort."
   },
   {
     id: "feu-5-dragons-talon",
@@ -686,7 +686,7 @@ const SORTS_FEU = [
     area: "Voir description",
     duration: "5 Rounds",
     raises: "Dégâts (+1g0 par Augmentation)",
-    desc: "Au Round d'incantation et à chaque Round suivant (désigner une cible lors des Rounds ultérieurs est une Action Simple), vous pouvez désigner une cible dans votre champ de vision à moins de 90 mètres (300') et envoyer un flot de flammes qui serpente au sol vers elle à raison de 22,5 mètres (75') par Round en contournant les obstacles infranchissables ou ininflammables. Une fois à destination, la cible s'embrase et subit 6k5 Blessures ; elle reste en feu et subit la moitié des Blessures (arrondie à l'inférieur) à chaque Round suivant jusqu'à ce que le feu soit éteint normalement ou que le sort expire."
+    desc: "Au Round d'incantation et à chaque Round suivant (désigner une cible lors des Rounds ultérieurs est une Action Simple), vous pouvez désigner une cible dans votre champ de vision à moins de 90 mètres (300') et envoyer un flot de flammes qui serpente au sol vers elle à raison de 22,5 mètres (75') par Round en contournant les obstacles infranchissables ou ininflammables. Une fois à destination, la cible s'embrase et subit 6g5 Blessures ; elle reste en feu et subit la moitié des Blessures (arrondie à l'inférieur) à chaque Round suivant jusqu'à ce que le feu soit éteint normalement ou que le sort expire."
   },
   {
     id: "feu-5-light-sun",
@@ -699,7 +699,7 @@ const SORTS_FEU = [
     area: "Rayon de 9 mètres (30')",
     duration: "10 Rounds",
     raises: "Aucune",
-    desc: "Prière favorite de la famille Moshi. Fait descendre un faisceau concentré de pure lumière solaire sur la zone. Toute personne dans la zone subit 2k2 Blessures par Round dues à la chaleur intense. Les cibles humaines uniquement subissent +2k1 Blessures supplémentaires par Rang d'Honneur en dessous de 4, ainsi que +2k2 Blessures supplémentaires si elles ont au moins 1 Rang de Souillure de l'Outremonde ou sont contrôlées par l'Ombre Rampante. Les cibles humaines d'Honneur 0 sont Aveuglées (Blinded) pendant un nombre de Rounds égal à votre Anneau de Feu."
+    desc: "Prière favorite de la famille Moshi. Fait descendre un faisceau concentré de pure lumière solaire sur la zone. Toute personne dans la zone subit 2g2 Blessures par Round dues à la chaleur intense. Les cibles humaines uniquement subissent +2g1 Blessures supplémentaires par Rang d'Honneur en dessous de 4, ainsi que +2g2 Blessures supplémentaires si elles ont au moins 1 Rang de Souillure de l'Outremonde ou sont contrôlées par l'Ombre Rampante. Les cibles humaines d'Honneur 0 sont Aveuglées (Blinded) pendant un nombre de Rounds égal à votre Anneau de Feu."
   },
   {
     id: "feu-5-wings-phoenix",
@@ -729,7 +729,7 @@ const SORTS_FEU = [
     area: "Une cible",
     duration: "Instantanée",
     raises: "Aucune",
-    desc: "Une formidable décharge de feu s'abat sur la cible choisie, lui infligeant 10k10 Blessures. Le sort met tous les kami de Feu environnants en agitation, et tous les feux normaux à portée brûlent plus fort et plus violemment pendant de nombreuses minutes."
+    desc: "Une formidable décharge de feu s'abat sur la cible choisie, lui infligeant 10g10 Blessures. Le sort met tous les kami de Feu environnants en agitation, et tous les feux normaux à portée brûlent plus fort et plus violemment pendant de nombreuses minutes."
   },
   {
     id: "feu-6-curse-burning-hand",

@@ -74,20 +74,20 @@
       ],
       criticalRules: [
         {
-          title: 'Jets de Peur',
-          text: 'Volonté + Rang d\'Honneur contre ND 5 + (5 × Rang de Peur). En cas d\'échec, malus de -Xk0 (X = Rang de Peur) à tous les jets et impossibilité d\'approcher volontairement la source.'
+          title: 'Jets de Peur (L5R 4e, p. 90)',
+          text: 'Volonté g Volonté + Rang d\'Honneur (ex. Volonté 3 + Honneur 4 = 3g3+4) contre ND 5 + (5 × Rang de Peur) — soit ND 15 pour Peur 2 et ND 20 pour Peur 3. Échec : malus de -Xg0 (X = Rang de Peur) à tous les jets jusqu\'à la fin de la rencontre. Échec de 15 points ou plus : fuite immédiate ou terreur paralysante.'
         },
         {
-          title: 'Souillure de l\'Outremonde',
-          text: 'Jet de Terre pure (+10 avec un doigt de jade). Requis toutes les 24h en Outremonde ou immédiatement après un contact avec du sang corrompu / une blessure d\'Outremonde.'
+          title: 'Souillure de l\'Outremonde (Table 4.1, p. 275)',
+          text: 'Jet d\'Anneau de Terre g Terre (ex. Terre 3 = 3g3, +10 avec un Doigt de Jade). Requis toutes les 24h en Outremonde sans jade (ND 10) ou après blessure / contact avec du sang ou pouvoir souillé (ND 15–20).'
         },
         {
           title: 'Poudre de Jade',
-          text: 'Application sur une lame = Action Complexe. 1er coup : dégâts normaux (ignore l\'Invulnérabilité) ; 2e coup : moitié ; 3e coup : quart. En Outremonde, la poudre exposée est consumée en 2 heures.'
+          text: 'Application sur une lame = Action Complexe. 1er coup : dégâts normaux (ignore l\'Invulnérabilité / Réduction surnaturelle) ; 2e coup : moitié ; 3e coup : quart. En Outremonde, la poudre exposée est consumée en 2 heures.'
         },
         {
-          title: 'Magie Maho',
-          text: 'Le lanceur doit infliger des Blessures égales au Niveau de Maîtrise du sort (à lui-même ou à une victime sans défense) et gagne autant de points de Souillure (sauf technique Sang comme l\'Eau des Chuda).'
+          title: 'Magie Mahō (L5R 4e, p. 270)',
+          text: 'Saignée (Action Simple) : inflige des Blessures égales à 2 × Niveau de Maîtrise du sort (+2 par Augmentation) au lanceur ou à une victime consentante/sans défense. Le lanceur gagne 1 point de Souillure automatique et doit réussir Volonté g Volonté contre ND 5 + (5 × Maîtrise) sous peine de gagner +Maîtrise points supplémentaires (sauf technique Sang comme l\'Eau des Chuda).'
         }
       ],
       checklist: [
@@ -274,24 +274,25 @@
                 title: 'MÉCANIQUE SPÉCIALE : LE DÉDOUBLEMENT DE SHIKAGEKO / MURAI',
                 rolls: [
                   { label: 'Soin Kiho Musubi (2g2)', formula: '2g2' },
-                  { label: 'Peur 3 (ND 20)', formula: '3g3' }
+                  { label: 'Volonté Murai (3g3 vs ND 20)', formula: '3g3' },
+                  { label: 'Peur 3 PJ Vol. 3 + Hon. 4 (3g3+4 vs ND 20)', formula: '3g3+4' }
                 ],
                 items: [
                   {
                     label: 'Terrain',
-                    text: "Eau vaseuse jusqu'aux genoux (déplacements divisés par 2, malus de -1k0 aux jets d'Athlétisme et d'Esquive en armure lourde). Trois îlots de pierre moussue offrent un sol sec (2 m de diamètre chacun)."
+                    text: "Eau vaseuse jusqu'aux genoux (déplacements divisés par 2, malus de -1g0 aux jets d'Athlétisme et d'Esquive en armure lourde). Trois îlots de pierre moussue offrent un sol sec (2 m de diamètre chacun)."
                   },
                   {
-                    label: 'Jet de Peur',
-                    text: "ND 20 (Rang de Peur 3) dès que Shikageko révèle sa nature d'écorcheuse (Skintaker)."
+                    label: 'Jet de Peur 3 (ND 20)',
+                    text: "Chaque PJ lance Volonté g Volonté + Rang d'Honneur (ex. 3g3+4) contre ND 20 dès que Shikageko révèle sa nature d'écorcheuse (échec = -3g0 toute la rencontre ; échec de 15+ = fuite/terreur)."
                   },
                   {
                     label: "Conflit d'Âmes (Clé Tactique)",
-                    text: "En revêtant la peau écorchée du moine Murai, Shikageko a acquis ses Kiho (Ai Uchi, Musubi, Tsuchi-do), mais l'âme pure du moine est restée piégée dans sa chair. Au début de chaque round — ou lorsqu'un PJ récite un verset du Tao de Shinsei, lance un sort de purification ou réussit un jet de Théologie / Intuition ND 20 en Action Simple — Shikageko doit réussir un jet de Volonté ND 20 (+5 par appel réussi des PJ)."
+                    text: "En revêtant la peau écorchée du moine Murai, Shikageko a acquis ses Kiho (Ai Uchi, Musubi, Tsuchi-do), mais l'âme pure du moine est restée piégée dans sa chair. Au début de chaque round — ou lorsqu'un PJ récite un verset du Tao de Shinsei, lance un sort de purification ou réussit un jet de Théologie / Intuition ND 20 en Action Simple — Shikageko doit réussir un jet de Volonté (3g3) ND 20 (+5 par appel réussi des PJ)."
                   },
                   {
                     label: "Effet d'un Échec de Shikageko",
-                    text: "L'esprit de Murai reprend le contrôle de ses bras pendant 1 round ! Le corps du monstre joint les mains en prière, lance involontairement le Kiho Musubi (soignant 2k2 Blessures au PJ le plus proche) ou Ai Uchi contre un cadavre noyé, et hurle d'une double voix : « Frappez le cœur sous la peau ! Libérez-moi ! » (Son ND d'Armure chute à 15 durant ce round)."
+                    text: "L'esprit de Murai reprend le contrôle de ses bras pendant 1 round ! Le corps du monstre joint les mains en prière, lance involontairement le Kiho Musubi (soignant 2g2 Blessures au PJ le plus proche) ou Ai Uchi contre un cadavre noyé, et hurle d'une double voix : « Frappez le cœur sous la peau ! Libérez-moi ! » (Son ND d'Armure chute à 15 durant ce round)."
                   }
                 ]
               },
@@ -322,11 +323,11 @@
               bullets: [
                 {
                   label: 'Ambiance & Perturbation des Kami',
-                  text: "Des lances brisées à trois pointes — les Mai Chong de la défunte famille Heichi — émergent des éboulis comme des ossements rouillés. Le battement du Cœur de Iuchiban (« Boum... Boum... ») vibre désormais dans la plante des bottes des PJ. Ryujin sent les kami terrorisés se retirer : tous les sorts élémentaires non-maho subissent un malus de -1k0 (sauf les sorts avec le mot-clé Jade)."
+                  text: "Des lances brisées à trois pointes — les Mai Chong de la défunte famille Heichi — émergent des éboulis comme des ossements rouillés. Le battement du Cœur de Iuchiban (« Boum... Boum... ») vibre désormais dans la plante des bottes des PJ. Ryujin sent les kami terrorisés se retirer : tous les sorts élémentaires non-maho subissent un malus de -1g0 (sauf les sorts avec le mot-clé Jade)."
                 },
                 {
                   label: 'Pièges Alchimiques de Tenkazu',
-                  text: "Tenkazu a miné l'unique sentier praticable avec des fioles d'acide de sang (Enquête / Perception ND 20 pour les repérer ; Athlétisme / Réflexes ND 20 pour éviter 3k2 Blessures et un jet de Terre ND 15 contre la Souillure)."
+                  text: "Tenkazu a miné l'unique sentier praticable avec des fioles d'acide de sang (Enquête / Perception ND 20 pour les repérer ; Athlétisme / Réflexes ND 20 pour éviter 3g2 Blessures et un jet de Terre g Terre ND 15 contre la Souillure)."
                 }
               ]
             },
@@ -384,11 +385,11 @@
                 items: [
                   {
                     label: 'Premier Contact avec la Souillure',
-                    text: "Chaque PJ effectue immédiatement un jet de Terre pure (ND 15, +10 avec son doigt de jade). En cas d'échec : gain de 1 point de Souillure et brûlure glaciale le long de la nuque."
+                    text: "Chaque PJ effectue immédiatement un jet d'Anneau de Terre g Terre (ND 15, +10 avec son Doigt de Jade). En cas d'échec : gain de 1 point de Souillure et brûlure glaciale le long de la nuque."
                   },
                   {
-                    label: "Peur de l'Outremonde",
-                    text: "Tout personnage n'appartenant pas au Clan du Crabe doit réussir un jet de Peur (ND 15) lors de son premier pas hors de l'Empire."
+                    label: "Peur de l'Outremonde (Peur 2 — ND 15)",
+                    text: "Tout personnage n'appartenant pas au Clan du Crabe doit réussir un jet de Peur 2 (Volonté g Volonté + Rang d'Honneur contre ND 15) lors de son premier pas hors de l'Empire."
                   },
                   {
                     label: 'Distorsion Magique',
@@ -428,15 +429,15 @@
               bullets: [
                 {
                   label: 'Round 1 — La Terreur et le Mur de Sang',
-                  text: "Jets de Peur (ND 20) face au Guerrier Tsuno (Rang de Peur 2) et aux horreurs du brasero. Tenkazu utilise sa technique Sang comme l'Eau et le sang des prisonniers ligotés pour lancer Armure d'Obsidienne (absorbe jusqu'à 2 sorts de Jade dans un nuage de feu noir silencieux), puis Éclair de Sang ou Toucher de la Mort sur le bushi le plus avancé (Okado). Le Guerrier Tsuno engage Okado ou Yuriko au corps-à-corps (+1k0 à l'attaque contre toute cible souillée)."
+                  text: "Jets de Peur 2 (Volonté g Volonté + Rang d'Honneur contre ND 15) face au Guerrier Tsuno (Rang de Peur 2). Tenkazu utilise sa technique Sang comme l'Eau et le sang des prisonniers ligotés pour lancer Armure d'Obsidienne (absorbe jusqu'à 2 sorts de Jade dans un nuage de feu noir silencieux), puis Éclair de Sang ou Toucher de la Mort sur le bushi le plus avancé (Okado). Le Guerrier Tsuno engage Okado ou Yuriko au corps-à-corps (+1g0 à l'attaque contre toute cible souillée)."
                 },
                 {
                   label: "Rounds 2 à 4 — L'Attrition et la Tentation de Ryujin",
-                  text: "Les 4 Zombies de Sang tentent d'encercler Hiro-Hito et Ryujin pour les immobiliser (Empoignade) et les traîner vers les rigoles de sang. Pendant ce temps, un kansen du brasero murmure directement dans l'esprit de Ryujin : « Ton sang suffit. Prononce les trois syllabes, et je consumerai ce démon Tsuno dans les flammes noires... » S'il cède, Ryujin lance gratuitement Éclair de Sang (4k3 dégâts, ignore l'armure), mais gagne automatiquement 2 points de Souillure."
+                  text: "Les 4 Zombies de Sang tentent d'encercler Hiro-Hito et Ryujin pour les immobiliser (Lutte) et les traîner vers les rigoles de sang. Pendant ce temps, un kansen du brasero murmure directement dans l'esprit de Ryujin : « Ton sang suffit. Prononce les trois syllabes, et je consumerai ce démon Tsuno dans les flammes noires... » S'il cède, Ryujin lance gratuitement Éclair de Sang (4g3 dégâts, ignore l'armure), mais gagne automatiquement 2 points de Souillure."
                 },
                 {
                   label: 'Levier Tactique 1 — Briser le Brasero de Minerai de Sang',
-                  text: "Le brasero (ND 15, 30 points de structure, Réduction 5) alimente les Augmentations gratuites de maho de Tenkazu et anime les Zombies de Sang. Si Okado ou Yuriko renverse le brasero ou le frappe avec une arme enduite de poudre de jade, l'explosion d'énergie pure détruit instantanément les 4 Zombies de Sang et inflige 3k3 Blessures à Tenkazu et au Tsuno !"
+                  text: "Le brasero (ND 15, 30 points de structure, Réduction 5) alimente les Augmentations gratuites de maho de Tenkazu et anime les Zombies de Sang. Si Okado ou Yuriko renverse le brasero ou le frappe avec une arme enduite de poudre de jade, l'explosion d'énergie pure détruit instantanément les 4 Zombies de Sang et inflige 3g3 Blessures à Tenkazu et au Tsuno !"
                 },
                 {
                   label: 'Levier Tactique 2 — Libérer les Otages',
@@ -448,7 +449,7 @@
                 },
                 {
                   label: 'Le Dernier Souffle de Tenkazu (Possession)',
-                  text: "Lorsque Tenkazu tombe à son dernier rang de Blessures, il plante Jadoku dans sa propre paume pour lancer Possession sur le guerrier le plus redoutable du groupe (Okado) afin de le retourner contre ses compagnons (jet opposé de Volonté : Tenkazu 5g3 contre Okado). Si Okado résiste, le contrecoup des kansen furieux inflige 2k1 Blessures à Tenkazu, le tuant dans une gerbe de sang noir. Avant d'expirer, il râle : « Tuez-moi... cela ne change rien... Le Cœur a déjà entendu votre sang... Et le Scorpion... le Scorpion vous attend à la sortie... »"
+                  text: "Lorsque Tenkazu tombe à son dernier rang de Blessures, il plante Jadoku dans sa propre paume pour lancer Possession sur le guerrier le plus redoutable du groupe (Okado) afin de le retourner contre ses compagnons (jet opposé de Volonté : Tenkazu 5g3 contre Okado). Si Okado résiste, le contrecoup des kansen furieux inflige 2g1 Blessures à Tenkazu, le tuant dans une gerbe de sang noir. Avant d'expirer, il râle : « Tuez-moi... cela ne change rien... Le Cœur a déjà entendu votre sang... Et le Scorpion... le Scorpion vous attend à la sortie... »"
                 }
               ],
               encounter: {
@@ -524,8 +525,8 @@
           wounds: 'Indemne 20 | Éraflé 28 | Lég. Blessé 36 | Blessé 44 | Grav. Blessé 52 | Impotent 60 | Épuisé 68 | Hors Combat 76',
           skills: 'Armes Lourdes (Lame Tsuno) 4, Athlétisme 3, Art de la Guerre 2, Connaissance : Outremonde 3, Connaissance : Royaumes Spirituels 4, Défense 3, Discrétion 3, Jiujutsu 3.',
           specials: [
-            "Capacités Spéciales : Peur 2 (jet de Volonté + Honneur ND 15). Invulnérabilité partielle : les armes non-jade et non-cristal voient leurs dégâts réduits par sa Réduction de 8.",
-            "Attaque — Lame Tsuno Dentelée : Attaque 7g3 (Action Complexe), Dégâts 6g3. Gagne +1k0 à l'attaque contre toute cible possédant au moins 1 Rang de Souillure ou l'avantage Touché par les Royaumes."
+            "Capacités Spéciales : Peur 2 (jet de Volonté g Volonté + Rang d'Honneur contre ND 15). Invulnérabilité partielle : les armes non-jade et non-cristal voient leurs dégâts réduits par sa Réduction de 8.",
+            "Attaque — Lame Tsuno Dentelée : Attaque 7g3 (Action Complexe), Dégâts 6g3. Gagne +1g0 à l'attaque contre toute cible possédant au moins 1 Rang de Souillure ou l'avantage Touché par les Royaumes."
           ],
           rolls: [
             { label: 'Init 5g4', formula: '5g4' },
@@ -546,8 +547,8 @@
           wounds: 'Indemne 15 | Éraflé 22 | Lég. Blessé 29 | Blessé 36 | Grav. Blessé 43 | Impotent 50 | Épuisé 57 | Hors Combat 64',
           skills: 'Athlétisme 4, Comédie 4, Connaissance : Théologie 3, Défense 4, Discrétion 4, Jiujutsu (Arts Martiaux) 5, Méditation 4.',
           specials: [
-            "Attaques — Griffes d'Écorcheuse / Frappes de Moine : 2 attaques par round (Action Simple) à 8g4, Dégâts 4g3 + Poison des Marais (jet d'Endurance ND 15 ou malus de -1k0 à tous les jets pendant 3 rounds).",
-            "Capacités Spéciales & Kiho de Murai : Peur 3 (ND 20). Amphibie : aucun malus de déplacement dans l'eau ou la boue. Maîtrise Tsuchi-do (ignore 4 points de Réduction), Musubi (soigne 2g2 Blessures) et Ai Uchi (riposte automatique si touchée au corps-à-corps)."
+            "Attaques — Griffes d'Écorcheuse / Frappes de Moine : 2 attaques par round (Action Simple) à 8g4, Dégâts 4g3 + Poison des Marais (jet de Constitution g Constitution ND 15 ou malus de -1g0 à tous les jets pendant 3 rounds).",
+            "Capacités Spéciales & Kiho de Murai : Peur 3 (jet de Volonté g Volonté + Rang d'Honneur contre ND 20). Amphibie : aucun malus de déplacement dans l'eau ou la boue. Maîtrise Tsuchi-do (ignore 4 points de Réduction), Musubi (soigne 2g2 Blessures) et Ai Uchi (riposte automatique si touchée au corps-à-corps)."
           ],
           rolls: [
             { label: 'Init 7g4', formula: '7g4' },
@@ -568,8 +569,8 @@
           wounds: 'Zombies : 30 PV fixes (détruits instantanément si le brasero de Minerai de Sang est renversé ou frappé au jade)',
           skills: 'Kuroiban : Kenjutsu / Ninjutsu 4',
           specials: [
-            "Zombies de Sang (x4) : Griffes & Morsures 4g2, Dégâts 3g2. Sur 1 Augmentation gratuite : Empoignade pour immobiliser et traîner vers l'autel.",
-            "Éclaireurs d'Élite Kuroiban (Référence Épilogue) : Attaque 7g4, Dégâts 5g2 • Shuriken empoisonnés (6g4, poison somnifère Endurance ND 20). Ils n'engagent pas le combat ici mais verrouillent la retraite vers le Scénario 3."
+            "Zombies de Sang (x4) : Griffes & Morsures 4g2, Dégâts 3g2. Sur 1 Augmentation gratuite : Lutte pour immobiliser et traîner vers l'autel.",
+            "Éclaireurs d'Élite Kuroiban (Référence Épilogue) : Attaque 7g4, Dégâts 5g2 • Shuriken empoisonnés (6g4, poison somnifère Constitution g Constitution ND 20). Ils n'engagent pas le combat ici mais verrouillent la retraite vers le Scénario 3."
           ],
           rolls: [
             { label: 'Zombie Att 4g2', formula: '4g2' },
@@ -588,10 +589,10 @@
           status: 'Honneur 5.5 • Gloire 0.5 • Souillure 0.0',
           combat: "Initiative 4g2 • ND d'Armure 15 • Points de Vie restants : 12 (blessé au début du scénario)",
           wounds: '12 PV restants au ralliement (Terre 3)',
-          skills: 'Wakizashi Ancestral d\'Isawa Chuda (compte comme arme de Jade pur contre les créatures souillées ; +1k1 contre Tenkazu)',
+          skills: 'Wakizashi Ancestral d\'Isawa Chuda (compte comme arme de Jade pur contre les créatures souillées ; +1g1 contre Tenkazu)',
           specials: [
             "Technique d'École (Chuda Originel — Rang 2) : Punir les Impies : peut dépenser 1 Point de Vide en Action Gratuite pour annuler 2 points de Réduction d'une cible souillée, et ajoute +2 aux dégâts de ses sorts contre les créatures de l'Outremonde.",
-            "Sorts Connus : Communion, Invocation, Perception, Tetsubo de Terre (Terre 1 / Jade), Force du Corbeau (Terre 3 / Jade — confère +5k5 aux jets de résistance contre la Souillure et +10 au ND des sorts de maho ciblant le bénéficiaire)."
+            "Sorts Connus : Communion, Invocation, Perception, Tetsubo de Terre (Terre 1 / Jade), Force du Corbeau (Terre 3 / Jade — confère +5g5 aux jets de résistance contre la Souillure et +10 au ND des sorts de maho ciblant le bénéficiaire)."
           ],
           rolls: [
             { label: 'Init 4g2', formula: '4g2' },

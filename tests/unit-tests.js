@@ -1757,6 +1757,14 @@
         (p) => /\((?:Sc\.|Acte\s*\d+)/i.test(p.name) && !p.gmOnly
       );
       assertEqual(leakedScenarioNpcs.length, 0, "Aucun PNJ de scénario ne doit être exposé sans gmOnly: true");
+
+      // Garde-fou règles L5R 4e : aucune formule anglaise XkY résiduelle dans GM_SCENARIOS_DATA
+      const gmScenarios = isNode ? require("../data/gm-scenarios-data.js").GM_SCENARIOS_DATA : window.GM_SCENARIOS_DATA;
+      if (Array.isArray(gmScenarios)) {
+        const dump = JSON.stringify(gmScenarios);
+        assertEqual(/\b\d+k\d+\b/.test(dump), false, "Aucune formule anglaise XkY dans GM_SCENARIOS_DATA (tout en XgY)");
+        assertTrue(dump.includes("Volonté g Volonté + Rang d'Honneur"), "La règle officielle L5R 4e de Peur (Volonté g Volonté + Rang d'Honneur) est explicite");
+      }
     });
   });
 
