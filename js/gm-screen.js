@@ -55,9 +55,9 @@
     { name: 'Kansen / Mort-vivant', initFormula: '3g2', armorTN: 14, reduction: 4, earth: 3, attack: '5g2', damage: '5g2', notes: 'Ignore les malus de blessures (sauf Mort).' },
     { name: 'Chuda Tenkazu (Sc.2 — Boss)', gmOnly: true, initFormula: '6g3', armorTN: 20, reduction: 0, earth: 3, attack: '6g3', damage: '6g3', notes: 'Shugenja Chuda R3 • Jadoku (ignore Réd., Terre ND 15 Souillure, +3 PV) • Maho Outremonde 7g4 • Armure d\'Obsidienne (Réd. 6 vs Jade).' },
     { name: 'Guerrier Tsuno (Sc.2)', gmOnly: true, initFormula: '5g4', armorTN: 30, reduction: 8, earth: 4, attack: '7g3', damage: '6g3', notes: 'Peur 2 (ND 15) • Invulnérabilité partielle (Réd 8 sauf Jade/Cristal) • +1g0 attaque vs cible souillée.' },
-    { name: 'Shikageko / Murai (Sc.2 — Boss Acte II)', gmOnly: true, initFormula: '7g4', armorTN: 25, reduction: 4, earth: 3, attack: '8g4', damage: '4g3', notes: '2 att./round • Peur 3 (ND 20) • Poison (End. ND 15 ou -1g0) • ND chute à 15 si Murai reprend le contrôle.' },
+    { name: 'Shikageko / Murai (Sc.2 — Boss Acte II)', gmOnly: true, initFormula: '7g4', armorTN: 25, reduction: 4, earth: 3, attack: '8g4', damage: '4g3', notes: '2 att./round • Peur 3 (ND 20) • Poison (Constitution ND 15 ou -1g0) • ND chute à 15 si Murai reprend le contrôle.' },
     { name: 'Zombie de Sang (Sc.2)', gmOnly: true, initFormula: '2g1', armorTN: 10, reduction: 3, earth: 2, attack: '4g2', damage: '3g2', notes: '30 PV fixes • Insensible aux malus • Détruit instantanément si le brasero de Minerai de Sang est brisé.' },
-    { name: 'Éclaireur Kuroiban (Sc.2)', gmOnly: true, initFormula: '7g3', armorTN: 25, reduction: 3, earth: 3, attack: '7g4', damage: '5g2', notes: 'Shuriken empoisonnés 6g4 (Endurance ND 20 ou sommeil).' },
+    { name: 'Éclaireur Kuroiban (Sc.2)', gmOnly: true, initFormula: '7g3', armorTN: 25, reduction: 3, earth: 3, attack: '7g4', damage: '5g2', notes: 'Shuriken empoisonnés 6g4 (Constitution ND 20 ou sommeil).' },
     { name: 'Marionnette sans bouche (Acte 11)', gmOnly: true, initFormula: '4g2', armorTN: 18, reduction: 4, earth: 3, attack: '6g3', damage: '5g2', notes: 'Armure rouillée, masque de porcelaine sans bouche. Démarche saccadée, ignore les malus jusqu\'à À terre.' },
     { name: 'Archer corrompu (Acte 11)', gmOnly: true, initFormula: '5g3', armorTN: 16, reduction: 1, earth: 2, attack: '6g3', damage: '4g2', notes: 'Yeux injectés de sang, embusqué dans la canopée (couvert +5 ND). Flèches Yumi.' },
     { name: 'Bunzo, Faux Moine (Acte 11)', gmOnly: true, initFormula: '6g3', armorTN: 20, reduction: 2, earth: 3, attack: '6g3', damage: '5g3', notes: 'Maho-tsukai de Yanagi Mura. Rituel sous les racines du saule pleureur, Peur 2 et sorts de sang.' }
@@ -1554,6 +1554,10 @@
       const topSkills = pc.skills.slice(0, 6).map((sk) =>
         `<span class="px-1.5 py-0.5 rounded bg-black/40 border border-stone-800 text-[10px] text-stone-300">${escapeHtml(sk.name)} <b class="text-amber-300">${sk.rank}</b></span>`
       ).join('');
+      const pcWill = Math.max(1, parseInt(pc.traits?.willpower, 10) || pc.rings?.earth || 2);
+      const pcHonorRank = Math.max(0, Math.floor(Number(pc.honor) || 0));
+      const pcFearFormula = `${pcWill}g${pcWill}${pcHonorRank ? '+' + pcHonorRank : ''}`;
+      const pcEarthFormula = `${pc.rings.earth}g${pc.rings.earth}`;
 
       return `
         <article class="card-clean rounded-xl p-3 space-y-2 border border-amber-500/25 flex flex-col justify-between" data-pc-card="${escapeHtml(pc.id)}">
@@ -1578,6 +1582,15 @@
               <span title="ND Assaut : ${Math.max(5, pc.armorTN - 10)} • ND Défense : ${pc.armorTN + pc.defenseBonus}">ND <b class="text-amber-300">${pc.armorTN}</b> <span class="text-stone-500">(Réd ${pc.reduction})</span></span>
               <button type="button" data-action="roll-formula" data-formula="${escapeHtml(pc.initFormula)}" data-roll-label="Initiative ${escapeHtml(pc.name)}" class="hover:underline cursor-pointer" title="Lancer l'initiative de ${escapeHtml(pc.name)}">
                 Init <b class="font-mono text-amber-200">${escapeHtml(pc.initFormula)} 🎲</b>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1 text-[10px]">
+              <button type="button" data-action="roll-formula" data-formula="${escapeHtml(pcFearFormula)}" data-roll-label="Jet de Peur — ${escapeHtml(pc.name)} (Volonté + Honneur)" class="px-1.5 py-1 rounded bg-rose-950/35 hover:bg-rose-900/50 border border-rose-500/35 text-rose-200 font-mono cursor-pointer transition text-center" title="Jet de Peur L5R 4e : Volonté g Volonté + Rang d'Honneur">
+                😱 Peur <b>${escapeHtml(pcFearFormula)}</b>
+              </button>
+              <button type="button" data-action="roll-formula" data-formula="${escapeHtml(pcEarthFormula)}" data-roll-label="Jet de Terre / Souillure — ${escapeHtml(pc.name)}" class="px-1.5 py-1 rounded bg-emerald-950/35 hover:bg-emerald-900/50 border border-emerald-500/35 text-emerald-200 font-mono cursor-pointer transition text-center" title="Jet d'Anneau de Terre (Souillure, récupération Étourdi/Hébété)">
+                🪨 Terre <b>${escapeHtml(pcEarthFormula)}</b>
               </button>
             </div>
 
@@ -1632,6 +1645,7 @@
         </article>
       `;
     }).join('');
+    populateFearPcSelect();
   }
 
   function renderLayoutMode() {
@@ -2048,8 +2062,8 @@
 
     const aTnEffEl = document.getElementById('duel-a-tn-eff');
     const bTnEffEl = document.getElementById('duel-b-tn-eff');
-    if (aTnEffEl) aTnEffEl.textContent = String((Number(d.aTN) || 15) + (Number(d.aFocus) || 0) * 5);
-    if (bTnEffEl) bTnEffEl.textContent = String((Number(d.bTN) || 15) + (Number(d.bFocus) || 0) * 5);
+    if (aTnEffEl) aTnEffEl.textContent = String(Number(d.bTN) || 18);
+    if (bTnEffEl) bTnEffEl.textContent = String(Number(d.aTN) || 20);
 
     const verdictEl = document.getElementById('duel-focus-verdict');
     if (verdictEl) {
@@ -2134,11 +2148,61 @@
     const fearWill = Math.max(1, parseInt(document.getElementById('fear-calc-will')?.value, 10) || 2);
     const fearHonor = Math.max(0, parseInt(document.getElementById('fear-calc-honor')?.value, 10) || 0);
     const fearTn = 5 + fearLvl * 5;
+    const fearFormula = `${fearWill}g${fearWill}${fearHonor ? '+' + fearHonor : ''}`;
     const fearOut = document.getElementById('fear-calc-result');
     if (fearOut) {
-      fearOut.textContent = `Jet ${fearWill}g${fearWill}${fearHonor ? '+' + fearHonor : ''} vs ND ${fearTn} • Échec : -${fearLvl}k0 pendant la scène`;
+      fearOut.textContent = `Jet ${fearFormula} vs ND ${fearTn} • Échec : -${fearLvl}g0 (échec ≥ 15 : fuite / terreur)`;
     }
-    return { magic: mRes, fear: { formula: `${fearWill}g${fearWill}${fearHonor ? '+' + fearHonor : ''}`, tn: fearTn, level: fearLvl } };
+    return { magic: mRes, fear: { formula: fearFormula, tn: fearTn, level: fearLvl, will: fearWill, honor: fearHonor } };
+  }
+
+  function populateFearPcSelect() {
+    const sel = document.getElementById('fear-calc-pc');
+    if (!sel) return;
+    const prev = sel.value;
+    const opts = ['<option value="">— Manuel —</option>'].concat(
+      (state.pcs || []).map((pc) => {
+        const w = pc.traits?.willpower || 2;
+        const h = Math.floor(Number(pc.honor) || 0);
+        return `<option value="${escapeHtml(pc.id)}">${escapeHtml(pc.name)} (${w}g${w}${h ? '+' + h : ''})</option>`;
+      })
+    );
+    sel.innerHTML = opts.join('');
+    if (prev && (state.pcs || []).some((p) => p.id === prev)) {
+      sel.value = prev;
+    }
+  }
+
+  function rollFearForWholeParty() {
+    const { fear } = updateMagicAndFearCalculators();
+    const outEl = document.getElementById('fear-calc-party-out');
+    if (!outEl) return;
+    if (!Array.isArray(state.pcs) || state.pcs.length === 0) {
+      outEl.classList.remove('hidden');
+      outEl.innerHTML = '<div class="text-stone-400 italic">Aucun PJ présent à la table.</div>';
+      return;
+    }
+    const rows = state.pcs.map((pc) => {
+      const will = Math.max(1, parseInt(pc.traits?.willpower, 10) || 2);
+      const honorRank = Math.max(0, Math.floor(Number(pc.honor) || 0));
+      const formula = `${will}g${will}${honorRank ? '+' + honorRank : ''}`;
+      const sim = simulateRollAndKeep(will, will, honorRank, { explode: true });
+      const diff = sim.total - fear.tn;
+      let verdictHtml = '';
+      if (diff >= 0) {
+        verdictHtml = `<span class="text-emerald-300 font-bold">✅ Réussi (${sim.total} vs ND ${fear.tn})</span>`;
+      } else if (diff <= -15) {
+        verdictHtml = `<span class="text-red-300 font-bold">😱 Échec critique de ${Math.abs(diff)} (${sim.total}) → Fuite / Terreur paralysante !</span>`;
+      } else {
+        verdictHtml = `<span class="text-amber-300 font-bold">⚠️ Échec (${sim.total} vs ND ${fear.tn}) → -${fear.level}g0 à tous les jets</span>`;
+      }
+      return `<div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-800/70 pb-1 last:border-b-0">
+        <span><b class="text-amber-200">${escapeHtml(pc.name)}</b> <span class="font-mono text-stone-400">(${formula})</span></span>
+        ${verdictHtml}
+      </div>`;
+    });
+    outEl.classList.remove('hidden');
+    outEl.innerHTML = `<div class="text-[10px] uppercase tracking-wider font-imperial font-bold text-rose-300 mb-1">😱 Résultat Peur ${fear.level} (ND ${fear.tn}) — Escouade</div>` + rows.join('');
   }
 
   function updateQuickTnCalculator() {
@@ -3321,6 +3385,16 @@
       document.getElementById(id)?.addEventListener('input', updateMagicAndFearCalculators);
       document.getElementById(id)?.addEventListener('change', updateMagicAndFearCalculators);
     });
+    document.getElementById('fear-calc-pc')?.addEventListener('change', (e) => {
+      const pc = (state.pcs || []).find((p) => p.id === e.target.value);
+      if (pc) {
+        const wEl = document.getElementById('fear-calc-will');
+        const hEl = document.getElementById('fear-calc-honor');
+        if (wEl) wEl.value = String(pc.traits?.willpower || pc.rings?.earth || 2);
+        if (hEl) hEl.value = String(Math.floor(Number(pc.honor) || 0));
+      }
+      updateMagicAndFearCalculators();
+    });
     document.getElementById('magic-calc-roll')?.addEventListener('click', () => {
       const { magic } = updateMagicAndFearCalculators();
       if (magic.cannotCast) return;
@@ -3328,8 +3402,12 @@
     });
     document.getElementById('fear-calc-roll')?.addEventListener('click', () => {
       const { fear } = updateMagicAndFearCalculators();
-      executeGmDiceRoll(fear.formula, `Test de Peur ${fear.level} (ND ${fear.tn})`, 0);
+      const pcId = document.getElementById('fear-calc-pc')?.value;
+      const pc = (state.pcs || []).find((p) => p.id === pcId);
+      const who = pc ? ` — ${pc.name}` : '';
+      executeGmDiceRoll(fear.formula, `Test de Peur ${fear.level}${who} (ND ${fear.tn})`, 0);
     });
+    document.getElementById('fear-calc-roll-party')?.addEventListener('click', rollFearForWholeParty);
 
     ['gm-tn-base', 'gm-tn-raises'].forEach((id) => {
       document.getElementById(id)?.addEventListener('input', updateQuickTnCalculator);

@@ -345,7 +345,7 @@
                 <label class="block"><span class="text-stone-400">ND Armure</span><input id="duel-a-tn" type="number" class="w-full mt-0.5 text-center rounded bg-[#0d0b0b] border border-stone-700 py-1 text-amber-300" /></label>
               </div>
               <div class="flex items-center justify-between bg-black/40 p-2.5 rounded border border-stone-800">
-                <span>Aug. Frappe : <b id="duel-a-focus" class="text-amber-300">0</b> • ND Frappe (Armure +5×Aug.) : <b id="duel-a-tn-eff" class="text-sky-300">20</b></span>
+                <span>Aug. Gratuites (Focus) : <b id="duel-a-focus" class="text-amber-300">0</b> • ND Frappe (Armure B) : <b id="duel-a-tn-eff" class="text-sky-300">18</b></span>
                 <div class="flex gap-1">
                   <button type="button" data-action="duel-focus" data-side="a" data-delta="-1" class="px-2 py-0.5 rounded bg-stone-900 border border-stone-700 cursor-pointer">-1</button>
                   <button type="button" data-action="duel-focus" data-side="a" data-delta="1" class="px-2 py-0.5 rounded bg-amber-950/70 border border-amber-600/50 text-amber-200 cursor-pointer">+1</button>
@@ -373,7 +373,7 @@
                 <label class="block"><span class="text-stone-400">ND Armure</span><input id="duel-b-tn" type="number" class="w-full mt-0.5 text-center rounded bg-[#0d0b0b] border border-stone-700 py-1 text-amber-300" /></label>
               </div>
               <div class="flex items-center justify-between bg-black/40 p-2.5 rounded border border-stone-800">
-                <span>Aug. Frappe : <b id="duel-b-focus" class="text-amber-300">0</b> • ND Frappe (Armure +5×Aug.) : <b id="duel-b-tn-eff" class="text-red-300">18</b></span>
+                <span>Aug. Gratuites (Focus) : <b id="duel-b-focus" class="text-amber-300">0</b> • ND Frappe (Armure A) : <b id="duel-b-tn-eff" class="text-red-300">20</b></span>
                 <div class="flex gap-1">
                   <button type="button" data-action="duel-focus" data-side="b" data-delta="-1" class="px-2 py-0.5 rounded bg-stone-900 border border-stone-700 cursor-pointer">-1</button>
                   <button type="button" data-action="duel-focus" data-side="b" data-delta="1" class="px-2 py-0.5 rounded bg-amber-950/70 border border-amber-600/50 text-amber-200 cursor-pointer">+1</button>
@@ -485,12 +485,12 @@
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div class="p-3 rounded-xl bg-black/35 border border-stone-800 space-y-1">
-              <b class="text-amber-300 font-imperial block">Le Jet d'Honneur (1 / session)</b>
-              <p class="text-stone-300">Lors d'un échec critique pour la défense du Bushido/clan/seigneur : relance complète avec <b>(Rang d'Honneur)g(Rang d'Honneur)</b>. En cas de second échec, perte immédiate de <b>1.0 Rang d'Honneur</b> (10 pts).</p>
+              <b class="text-amber-300 font-imperial block">Le Jet d'Honneur (Option p. 92 — 1 / session)</b>
+              <p class="text-stone-300">Après un échec (Compétence, Trait, Anneau ou Incantation) : relance au même ND avec <b>(Rang d'Honneur)g(Rang d'Honneur)</b>. Si ce second jet échoue, l'action échoue ET perte immédiate de <b>1.0 Rang complet d'Honneur</b> (10 pts).</p>
             </div>
             <div class="p-3 rounded-xl bg-black/35 border border-stone-800 space-y-1">
-              <b class="text-sky-300 font-imperial block">Gloire, Infamie &amp; Statut Social</b>
-              <p class="text-stone-300"><b>Gloire :</b> commence à 1.0 (Gempukku). Progresse sur reconnaissance officielle d'exploits. <b>Statut :</b> 1.0 Ji-Samouraï • 2.0 Gunso • 3.0 Magistrat • 5.0+ Daimyo • 8.0+ Champion de Clan.</p>
+              <b class="text-sky-300 font-imperial block">Gloire (p. 93) &amp; Échelle de Statut (Table 2.7, p. 95)</b>
+              <p class="text-stone-300"><b>Reconnaissance (Gloire) :</b> Connaissance : Héraldique / Intelligence vs <b>ND 50 − (5 × Rang Gloire)</b>. <b>Statut (Table 2.7) :</b> 0.0 Rônin • 1.0 Samouraï • 3.0 Gunso • 4.0+ Magistrat de Clan • 4.5+ Magistrat d'Émeraude • 6.0 Hatamoto • 7.0 Daimyo de Famille • 8.0 Champion de Clan • 9.0 Shogun / Champ. Émeraude • 10.0 Empereur.</p>
             </div>
           </div>
         </div>
@@ -503,12 +503,11 @@
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-stone-300">
             <div class="p-3.5 rounded-xl bg-black/35 border border-stone-800 space-y-1.5">
-              <b class="text-amber-300 font-imperial block">Compétences Sociales &amp; Seuils de ND</b>
-              <p><b>Étiquette (Intuition) :</b> Protocole, cadeaux, ne pas offenser un supérieur.</p>
-              <p><b>Courtoisie (Intuition) :</b> Persuader, flatter, négocier en public.</p>
-              <p><b>Sincérité (Intuition) :</b> Convaincre (ou mentir avec Honnêteté) sans perdre la face.</p>
-              <p><b>Tentation (Intuition) :</b> Exploiter un Vice / Désavantage, corrompre.</p>
-              <p><b>ND Social :</b> 15 + (5 × écart si Statut/Gloire adverse supérieur). <b>Règle des 2 Refus :</b> refuser un cadeau deux fois avant d'accepter à la troisième.</p>
+              <b class="text-amber-300 font-imperial block">Compétences Sociales L5R 4e &amp; Résistance</b>
+              <p><b>Courtisan (Intuition) :</b> Persuader, intriguer, rhétorique et ragots de cour.</p>
+              <p><b>Étiquette (Intuition) :</b> Protocole, courtoisie, bureaucratie, ne pas offenser.</p>
+              <p><b>Sincérité (Intuition) :</b> Convaincre avec <i>Honnêteté</i> ou mentir avec <i>Tromperie</i>.</p>
+              <p><b>Tentation (Intuition) &amp; Intimidation (Volonté) :</b> Exploiter un désir ou plier par la menace. <b>Résistance :</b> la cible ajoute son <b>Rang d'Honneur</b> au total de son jet pour résister à la Tentation ou à l'Intimidation.</p>
             </div>
             <div class="p-3.5 rounded-xl bg-black/35 border border-stone-800 space-y-1.5">
               <b class="text-emerald-300 font-imperial block">Ordre Céleste &amp; Paix des Châteaux</b>
@@ -554,18 +553,28 @@
             </div>
 
             <div class="p-3.5 rounded-xl bg-amber-950/15 border border-amber-700/40 space-y-2.5">
-              <div class="flex items-center justify-between">
-                <b class="text-amber-300 font-imperial">😱 Calculateur Jet de Peur (Peur X)</b>
-                <button id="fear-calc-roll" type="button" class="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 text-black font-bold text-[11px] cursor-pointer transition">🎲 Tester</button>
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <b class="text-amber-300 font-imperial">😱 Calculateur Jet de Peur (Peur X — p. 90)</b>
+                <div class="flex items-center gap-1.5">
+                  <button id="fear-calc-roll" type="button" class="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 text-black font-bold text-[11px] cursor-pointer transition">🎲 Tester 1 PJ</button>
+                  <button id="fear-calc-roll-party" type="button" class="px-2.5 py-1 rounded bg-rose-800 hover:bg-rose-700 border border-rose-400/50 text-amber-100 font-bold text-[11px] cursor-pointer transition" title="Lancer Volonté g Volonté + Rang d'Honneur pour tous les PJs de la table">🎲 Toute l'Escouade</button>
+                </div>
               </div>
-              <div class="grid grid-cols-3 gap-2 text-[10px]">
+              <div class="grid grid-cols-4 gap-2 text-[10px]">
+                <label class="block">
+                  <span class="text-stone-400">PJ (Auto)</span>
+                  <select id="fear-calc-pc" class="w-full mt-0.5 rounded bg-[#0d0b0b] border border-stone-700 px-1.5 py-1 text-amber-200">
+                    <option value="">— Manuel —</option>
+                  </select>
+                </label>
                 <label class="block"><span class="text-stone-400">Peur X</span><input id="fear-calc-level" type="number" min="1" max="10" value="3" class="w-full mt-0.5 text-center rounded bg-[#0d0b0b] border border-stone-700 py-1 text-rose-300 font-mono" /></label>
-                <label class="block"><span class="text-stone-400">Volonté</span><input id="fear-calc-will" type="number" min="1" max="10" value="3" class="w-full mt-0.5 text-center rounded bg-[#0d0b0b] border border-stone-700 py-1 text-stone-200 font-mono" /></label>
+                <label class="block"><span class="text-stone-400">Volonté (XgX)</span><input id="fear-calc-will" type="number" min="1" max="10" value="3" class="w-full mt-0.5 text-center rounded bg-[#0d0b0b] border border-stone-700 py-1 text-stone-200 font-mono" /></label>
                 <label class="block"><span class="text-stone-400">Rang Honneur</span><input id="fear-calc-honor" type="number" min="0" max="10" value="4" class="w-full mt-0.5 text-center rounded bg-[#0d0b0b] border border-stone-700 py-1 text-amber-200 font-mono" /></label>
               </div>
               <div id="fear-calc-result" class="text-[11px] font-mono text-amber-200 font-bold">
-                Jet 3g3+4 vs ND 20 • Échec : -3k0 pendant la scène
+                Jet 3g3+4 vs ND 20 • Échec : -3g0 (échec ≥ 15 : fuite / terreur)
               </div>
+              <div id="fear-calc-party-out" class="hidden p-2 rounded-lg bg-black/50 border border-rose-500/35 text-[11px] space-y-1"></div>
             </div>
           </div>
 
@@ -580,8 +589,8 @@
               <p><b>Durée :</b> 1 = 7 j • 2 = 13 j • 3 = 16 j • 4 = 19 j • 5 = 21 j • 6+ = 22 j (+10 aux jets de Terre) avant de fondre en boue noire.</p>
             </div>
             <div class="p-3 rounded-xl bg-black/35 border border-stone-800 space-y-1">
-              <b class="text-rose-400 font-imperial block">Souillure de l'Outremonde</b>
-              <p><b>Résister :</b> Terre g Terre vs ND 10–25 (sauf Vide). <b>Niveaux 0–5 :</b> 0 (&lt;1 : indétectable) • 1 (brûlé par jade) • 2 (+1 Pouvoir) • 3 (-1g0 Social, +Mutation/Pouvoir) • 4 (-2g0 Social, -1 Vide max, Volonté 15 ou violence) • <b>5+ (7+ si Anneau ≥ 6) :</b> Perdu (PNJ).</p>
+              <b class="text-rose-400 font-imperial block">Souillure (Tables 4.1–4.2) &amp; Mahō (p. 270)</b>
+              <p><b>Exposition :</b> <b>Terre g Terre</b> vs ND 10–30 (+10 avec Jade). <b>Mahō :</b> saignée = <b>2 × Maîtrise</b> Blessures (+2/Aug.) ; +1 pt Souillure auto + <b>Volonté g Volonté vs ND 5 + 5×Maîtrise</b> (échec = +Maîtrise pts). <b>Niveaux 0–5 :</b> 0 (&lt;1) • 1 (jade brûle) • 2 (+1 Pouvoir) • 3 (-1g0 Social, +Mut./Pouv.) • 4 (-2g0 Social, -1 Vide max, Volonté 15 ou violence) • 5+ (7+ si Anneau ≥ 6) = Perdu.</p>
             </div>
           </div>
         </div>
@@ -844,7 +853,7 @@
   <footer class="py-6 text-center text-xs text-stone-600 border-t border-stone-900 bg-black/80 mt-8">
     <div>Légende des Cinq Anneaux (4e Édition) — Écran du Maître du Jeu • Les Chroniques de Rokugan</div>
     <div id="site-version-footer" class="mt-2 text-[10px] text-stone-500 font-mono flex items-center justify-center gap-2 no-print">
-      <span id="site-version-label">v1.45.0</span>
+      <span id="site-version-label">v1.45.1</span>
       <span>•</span>
       <a id="site-version-link" href="https://github.com/vincenzorpg/L5R/releases" target="_blank" rel="noopener noreferrer" class="hover:text-amber-300 transition underline decoration-stone-700 hover:decoration-amber-400">Releases GitHub ↗</a>
     </div>

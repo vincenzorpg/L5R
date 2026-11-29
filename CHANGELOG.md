@@ -6,6 +6,22 @@ Le format est inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ---
 
+## [1.45.1] — 2026-11-29
+
+### 🐛 Corrigé & Harmonisé (Règles Officielles L5R 4e Édition)
+- **Jets de Peur L5R 4e (`ecran-mj.html`, `js/gm-screen.js`, `data/gm-scenarios-data.js`)** :
+  - Harmonisation stricte sur la règle officielle du Livre de Base p. 90 : **`Volonté g Volonté + Rang d'Honneur`** (ex. Volonté 3 + Honneur 4 = `3g3+4`) contre **`ND 5 + (5 × Rang de Peur)`** (ND 15 pour Peur 2, ND 20 pour Peur 3 ; échec = `-Xg0` à tous les jets ; échec de 15+ = fuite ou terreur paralysante).
+  - Ajout d'un bouton 1-clic **`😱 Peur (XgX+Honneur)`** et **`🪨 Terre (XgX)`** sur chaque carte PJ de l'Écran MJ, d'un sélecteur automatique de PJ (`#fear-calc-pc`) et d'un bouton **`🎲 Toute l'Escouade`** (`#fear-calc-roll-party`) dans le Calculateur de Peur.
+  - Correction dans le Scénario II (*Les Jouets de Cendre et de Sang*) du bouton `3g3` de la Scène 2.2 (renommé `Volonté Murai 3g3 vs ND 20` + ajout de `Peur 3 PJ 3g3+4 vs ND 20`) et du ND de Peur 2 du Guerrier Tsuno en Scène 4.2 (**ND 15** au lieu de ND 20).
+- **Duel d'Iaijutsu (`ecran-mj.html`, `js/gm-screen.js`)** : Les Augmentations gagnées en phase de Concentration (Round 2) sont bien traitées comme des **Augmentations Gratuites** et n'augmentent plus le ND de Frappe en Round 3 (qui reste égal au ND d'Armure normal de l'adversaire en 4e Édition, p. 88).
+- **Mahō, Souillure, Constitution, Compétences Sociales & Table 2.7 (`ecran-mj.html`, `data/gm-scenarios-data.js`, `data/sorts/sorts-feu.js`, `data/equipement-data.js`)** :
+  - Correction de la saignée de Mahō (**`2 × Maîtrise` Blessures** +2/Aug., +1 pt Souillure auto + `Volonté g Volonté vs ND 5 + 5×Maîtrise`, p. 270).
+  - Remplacement des mentions *« Endurance »* par **`Constitution (Constitution g Constitution)`** pour les poisons.
+  - Mise à jour de l'onglet *Cour & Étiquette* (**`Courtisan`**, **`Étiquette`**, **`Sincérité`**, **`Tentation` & `Intimidation`** avec ajout du Rang d'Honneur en résistance) et de l'échelle de Statut selon la **Table 2.7 officielle (p. 95)**.
+  - Conversion intégrale des dernières formules anglaises `XkY` en notation française **`XgY`** dans `data/gm-scenarios-data.js`, `data/sorts/sorts-feu.js` et `data/equipement-data.js`.
+
+---
+
 ## [1.45.0] — 2026-11-29
 
 ### ✨ Ajouté

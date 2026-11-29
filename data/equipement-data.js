@@ -145,7 +145,7 @@
       category: "Sabres",
       skill: "Kenjutsu",
       price: "Non vendu",
-      special: "Peut dépenser 1 Pt de Vide pour +1k1 aux dégâts (1 Pt max/attaque même avec don multiple)"
+      special: "Peut dépenser 1 Pt de Vide pour +1g1 aux dégâts (1 Pt max/attaque même avec don multiple)"
     },
     {
       id: "wakizashi",
@@ -688,7 +688,7 @@
       trait: "Réflexes",
       range: "15 m (50')",
       price: "8 zeni",
-      special: "Triple le bonus d'armure au ND ; R3 = 1k1, R7 = 2k1 ; rechargement = Action Gratuite"
+      special: "Triple le bonus d'armure au ND ; R3 = 1g1, R7 = 2g1 ; rechargement = Action Gratuite"
     },
     {
       id: "nageteppo_smoke",
@@ -759,7 +759,7 @@
       trait: "Intelligence",
       range: "45 m (150')",
       price: "Contrebande",
-      special: "Modifié par Perception (non Force) ; baïonnette = Armes d'Hast 2k2 ; crime impérial"
+      special: "Modifié par Perception (non Force) ; baïonnette = Armes d'Hast 2g2 ; crime impérial"
     },
     {
       id: "bajozutsu_ih2",
