@@ -6,6 +6,22 @@ Le format est inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ---
 
+## [1.47.0] — 2026-12-04
+
+### ✨ Ajouté
+- **Enrichissement visuel des Scénarios — Lot 1 (+8 illustrations de scènes dans `assets/images/scenarios/` et `campagne/scenario-*.html`)** :
+  - Ajout d'une **4e illustration de scène** fidèle au récit dans 8 actes de la chronique :
+    - Acte 1 (`Topaze-4.jpg`) : *La Maison de Megumi* (cérémonie du thé des novices à Tsuma).
+    - Acte 2 (`Kyotei-4.jpg`) : *La Maison de Geisha* (enquête nocturne dans la ville basse de Kyoteï).
+    - Acte 3 (`Voyage-4.jpg`) : *Les Ruines de Tambo* (arrivée de la compagnie dans les faubourgs dévastés).
+    - Acte 4 (`FreresMorts-4.jpg`) : *Le Messager d'Origami* (auberge sur les terres du Lion).
+    - Acte 5 (`CielEnfer-4.jpg`) : *Le Saboteur Démasqué* (le tetsubō de Samui lancé par la fenêtre).
+    - Acte 6 (`MariageCrabe-4.jpg`) : *Le Tournoi de Lutte* (festivités du mariage d'Okado).
+    - Acte 9 (`CeQuiNeMeurtPas-4.jpg`) : *L'Instant Suspendu* (la flèche d'Akira face au samouraï renégat).
+    - Acte 11 (`EchoDuSang-4.jpg`) : *Yanagi Mura à l'Aube* (accueil du vieux chef Agoro sous le saule pleureur).
+
+---
+
 ## [1.46.0] — 2026-12-04
 
 ### ✨ Ajouté
