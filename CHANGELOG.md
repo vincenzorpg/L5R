@@ -6,6 +6,16 @@ Le format est inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ---
 
+## [1.46.0] — 2026-12-04
+
+### ✨ Ajouté
+- **Illustrations complètes de l'Acte 11 — *Écho du sang* (`campagne/scenario-11.html`, `data/scenarios-data.js`, `assets/images/scenarios/`)** :
+  - Ajout de la couverture officielle `assets/images/scenarios/cover-11.jpg` (le Saule Pleureur maudit de Yanagi Mura sous la lune de sang) dans l'en-tête du Scénario 11, sur la page *Campagne* et dans la vitrine de l'accueil.
+  - Ajout de 3 illustrations de scènes dédiées dans le récit : `EchoDuSang-1.jpg` (*Le Pavillon des Murmures d'Automne — Soshi Takeda*), `EchoDuSang-2.jpg` (*L'Embuscade des Marionnettes sans bouche*) et `EchoDuSang-3.jpg` (*Le Sanctuaire souterrain sous les racines du saule pleureur*).
+  - Les **11 Actes de la Chronique** disposent désormais chacun de leur couverture dédiée et de 3 illustrations de scènes (48 illustrations au total dans `assets/images/scenarios/`, 0 lien manquant).
+
+---
+
 ## [1.45.1] — 2026-11-29
 
 ### 🐛 Corrigé & Harmonisé (Règles Officielles L5R 4e Édition)

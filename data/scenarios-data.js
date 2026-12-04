@@ -146,6 +146,7 @@ const SCENARIOS_DATA = [
     author: "Tsuruchi Akira",
     date: "Acte 11",
     place: "Terres du Scorpion • Yanagi Mura",
+    cover: "assets/images/scenarios/cover-11.jpg",
     desc: "Rongés par un mal obscur depuis le Tombeau de Iuchiban, les héros sont convoqués par le magistrat Soshi Takeda et remontent la piste d'une cellule du Serpent jusqu'à Yanagi Mura.",
     finale: true
   }
