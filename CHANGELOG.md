@@ -6,6 +6,23 @@ Le format est inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ---
 
+## [1.48.0] — 2026-12-04
+
+### ✨ Ajouté
+- **Enrichissement visuel des Scénarios — Lot 2 (+11 illustrations de scènes dans `assets/images/scenarios/` et `campagne/scenario-*.html`)** :
+  - **8 Actes complets à 5 illustrations de scènes (+ couverture)** :
+    - Acte 1 (`Topaze-5.jpg`) : *La Finale de Topaze* (duel Kakita vs Mirumoto sous les cerisiers).
+    - Acte 2 (`Kyotei-5.jpg`) : *Crépuscule sur Kyoteï* (épilogue après la chute d'Itto).
+    - Acte 4 (`FreresMorts-5.jpg`) : *La Plaine des Ancêtres* (vue depuis la falaise sur l'Arbre de Vie).
+    - Acte 5 (`CielEnfer-5.jpg`) : *L'Épreuve de la Lame* (le katana dans le bassin tranchant la feuille d'érable).
+    - Acte 6 (`MariageCrabe-5.jpg`) : *L'Honneur d'un Fils* (entrée solitaire dans le repaire de Kawa).
+    - Acte 8 (`Crepuscule-4.jpg`, `Crepuscule-5.jpg`) : *Par-delà la Muraille* (grues du Mur des Kaiu) & *L'Adieu du Guerrier* (vision spectrale de Shishi).
+    - Acte 9 (`CeQuiNeMeurtPas-5.jpg`) : *La Porte Maudite* (découverte du mur scellé de la Tombe de Iuchiban).
+    - Acte 10 (`TombeIuchiban-4.jpg`, `TombeIuchiban-5.jpg`) : *Le Couloir des Reflets* (murs de bronze poli) & *Les Secrets de la Crypte* (parchemin des mécènes & flèche de jade).
+  - **Acte 7 (`RyokoOwari-5.jpg`)** : *Le Palais de la Gouverneure* (audience devant Shosuro Hyobu) → passe à 4 scènes.
+
+---
+
 ## [1.47.0] — 2026-12-04
 
 ### ✨ Ajouté
